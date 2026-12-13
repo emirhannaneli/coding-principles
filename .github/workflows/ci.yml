@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Structural check
+        run: bash scripts/check.sh --complete
+      - name: Check self-test
+        run: bash scripts/check.test.sh
+      - name: Skills CLI discovers the skill
+        run: |
+          out=$(NO_COLOR=1 npx -y skills@1 add . --list)
+          echo "$out"
+          grep -Eq '^[│[:space:]]*coding-principles[[:space:]]*$' <<< "$out"
