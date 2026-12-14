@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/emirhannaneli/coding-principles/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+
+### Features
+
+* backend reference for transactions, outbound calls, failure logging and security tests ([cafc60b](https://github.com/emirhannaneli/coding-principles/commit/cafc60b063b4f82dc112cfdd6656723945d51cd0))
+
 ## [0.3.0](https://github.com/emirhannaneli/coding-principles/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
