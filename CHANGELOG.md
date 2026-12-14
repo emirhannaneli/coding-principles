@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/emirhannaneli/coding-principles/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* open-ended lists, verify before reporting, map diagram, measured evidence ([09f8930](https://github.com/emirhannaneli/coding-principles/commit/09f8930b9df785f4a7c15b008f313dec4a6651cb))
+
+
+### Bug Fixes
+
+* do spelled-out refactors directly and exempt small bug fixes from the workflow ([c999b0f](https://github.com/emirhannaneli/coding-principles/commit/c999b0f45a86e268ff70a63506ea3a2c8d83e01c))
+
 ## 0.1.0 (2026-12-14)
 
 
