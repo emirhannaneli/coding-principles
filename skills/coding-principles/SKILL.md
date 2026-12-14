@@ -14,7 +14,7 @@ metadata:
 
 ## Main rule
 
-Open the seam; fill it when needed. A seam (interface, generic parameter, open or default method) costs almost nothing; unused implementation is maintenance cost. Apply a pattern only on a concrete signal; otherwise write plain code: keep one concrete type until a signal calls for an interface.
+Open the seam; fill it when needed. A seam (interface, generic parameter, open or default method) costs almost nothing; unused implementation costs upkeep. Apply a pattern only on a concrete signal; otherwise write plain code: keep one concrete type until a signal calls for an interface.
 
 ## Second rule
 
@@ -22,32 +22,32 @@ Do not write what you do not understand, and do not force code to work. Before t
 
 ## Workflow
 
-If the change is a one-line fix or a typo: make the change; skip the workflow.
+For a typo, a one-line fix, or a bug fix in one existing file adding no type, file or dependency: make it, run its existing tests, skip the workflow.
 
 Otherwise, by entry point:
 
 - **Build the map:** [references/map.md](references/map.md), stop there.
-- **Refactor or scan for refactoring:** open [references/refactor.md](references/refactor.md) first; report and wait for approval before creating or editing any file, `MAP.md` included.
+- **Refactor or scan for refactoring:** open [references/refactor.md](references/refactor.md) first and take the branch it names; on its report branch, create or edit no file, `MAP.md` included, before approval.
 - **Review code or decide architecture:** read `docs/architecture/MAP.md` if present, never create it; open matching references only.
 - **Write code or add a feature:** steps 1-7, skipping 1 and 7 when there is no existing codebase.
 
 1. Read `docs/architecture/MAP.md`; if missing, build it, see [references/map.md](references/map.md).
 2. Search what exists, in order: map, codebase (full search, not sampling), standard library, installed dependencies. Reuse; new code comes last.
 3. Understand the API: [references/understand.md](references/understand.md).
-4. Decide: check the signal table in [references/patterns.md](references/patterns.md); on a match, open its `references/patterns/<pattern>.md`; otherwise plain code.
-5. Write following [references/readability.md](references/readability.md) and the matching files under `references/lang/`.
-6. Test following [references/tests.md](references/tests.md). If a test fails, return to step 3.
-7. Update the map for a new extension point, shared helper or pattern use.
+4. Decide: on a match in the signal table in [references/patterns.md](references/patterns.md), open its `references/patterns/<pattern>.md`; otherwise plain code.
+5. Write per [references/readability.md](references/readability.md) and the matching `references/lang/` files.
+6. Test per [references/tests.md](references/tests.md). If a test fails, return to step 3.
+7. Update the map for a new extension point, shared helper or pattern.
 
 ## Which file to open when
 
 | Situation | Open |
 |---|---|
-| About to use any library or API, or something fails | [references/understand.md](references/understand.md) |
-| Asked to map, or sent here by step 1 or 7 | [references/map.md](references/map.md) |
-| Writing or reviewing a file | [references/readability.md](references/readability.md) |
+| Using any library or API, or something fails | [references/understand.md](references/understand.md) |
+| Mapping, or sent here by step 1 or 7 | [references/map.md](references/map.md) |
+| Writing or reviewing code | [references/readability.md](references/readability.md) |
 | Writing or reviewing tests | [references/tests.md](references/tests.md) |
-| Asked to refactor or scan for refactoring opportunities | [references/refactor.md](references/refactor.md) |
+| Refactor or scan | [references/refactor.md](references/refactor.md) |
 | Deciding whether to abstract; a second implementation, repeated type checks, a shared skeleton, two reasons to change, a hard-wired external service, many optional parameters, runtime type choice, wrapped behavior, piecemeal subsystem calls, one event fanning out, combined query filters | [references/patterns.md](references/patterns.md), its index |
 | Working in Kotlin | [references/lang/kotlin.md](references/lang/kotlin.md) |
 | Working in Java | [references/lang/java.md](references/lang/java.md) |

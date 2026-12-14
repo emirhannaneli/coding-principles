@@ -41,7 +41,7 @@ Read from the outside in, sampling enough of each group to establish the structu
 4. **Conventions in concrete code (`House style`).** Sample representative classes and record how packages are organized, how things are named, how dependencies are wired, and how errors are reported — all derived from the code, never from external preferences.
 5. **Structural issues (`Known debt`).** Record duplication, files or classes with more than one responsibility, and inconsistent naming spotted while reading, each with file paths. Do not fix them while mapping.
 
-6. **Completeness pass (before the map is done).** Every template section has entries or says "none found". For each family of related types, record its naming convention with one example. For each base type, name both the steps it fixes and the steps it leaves open.
+6. **Completeness pass (before the map is done).** Every template section has entries or says "none found". Each family listed under `Extension points` carries its naming convention with one example. Each base type listed under `Patterns in use` as a fixed skeleton names the steps it fixes and the steps it leaves open.
 
 ## How to keep it current
 

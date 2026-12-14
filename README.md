@@ -11,7 +11,7 @@ These are the instructions the skill gives the agent. No hook or check enforces 
 - Checks a library or API against the installed version's source or official documentation before using it; when it cannot, it holds back only the unverified call, says what it could not verify and asks only what no source could answer.
 - Decides on a design pattern from a signal table, keeping a single concrete type when no signal matches.
 - Writes code and tests that read top to bottom, using native Kotlin, Java and Spring Boot constructs before hand-built patterns.
-- Reports proposed refactorings first and, after approval, applies them in small behavior-preserving steps with tests staying green.
+- Applies a refactor the request spells out directly; for any other refactor it reports first and waits for approval; both run in small behavior-preserving steps with tests staying green.
 
 ## Install
 

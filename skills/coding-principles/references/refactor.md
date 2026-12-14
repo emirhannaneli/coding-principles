@@ -2,9 +2,14 @@
 
 Scope: only the area you are touching, or what the user asked for. A nearby mess is reported, not fixed.
 
-Follow in order:
+Pick one branch:
 
-1. Find and report. First list every source file in scope and account for each: read it or search it, and name any you did not open. Then run one search per slot below and report with exactly these labelled slots, each holding findings with file paths or the words "none found":
+- **Spelled-out request.** The request itself names what to change and where it goes (move X to Y, rename X to Y, extract X into Y). Do that change and only that change. Skip steps 1 and 2; start at step 3. The public-API flag in step 5 still applies.
+- **Any other request.** An open-ended request (such as "clean this up") or a request to scan or find candidates. Follow steps 1 to 5; step 2 is a stop: create or edit no file, `MAP.md` included, until the user approves.
+
+Steps:
+
+1. Find and report. First list every source file in scope and account for each: read it or search it, and name any you did not open. Then run one search per slot below and report with at least these labelled slots, each holding findings with file paths or the words "none found". The scan may report other findings too, such as a signal from the pattern table or a readability breach, under their own label:
    - Repeated blocks (including inside one file):
    - Same type or constant declared in more than one place:
    - Family names: list the names of every type in each family (a file listing is enough, no need to open them) and flag any that break the family's convention in prefix, suffix or word form:
