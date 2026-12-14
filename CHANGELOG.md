@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/emirhannaneli/coding-principles/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* technology choices by need and criteria ([9db082d](https://github.com/emirhannaneli/coding-principles/commit/9db082db87e0052dd530253835a791c6886b27d7))
+
 ## [0.2.0](https://github.com/emirhannaneli/coding-principles/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
