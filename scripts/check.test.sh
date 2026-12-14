@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Self-test for scripts/check.sh: mutate a copy of the skill and expect the right FAIL line.
 repo=$(cd -- "$(dirname -- "$0")/.." && pwd)
-work=$(mktemp -d) && [[ -n $work && -d $work ]] || { echo "mktemp failed" >&2; exit 1; }
+work=$(mktemp -d) || { echo "mktemp failed" >&2; exit 1; }
+[[ -n $work && -d $work ]] || { echo "mktemp failed" >&2; exit 1; }
 trap 'rm -rf -- "$work"' EXIT
 bad=0
 
@@ -44,6 +45,7 @@ printf '\nSee [x](references/nope.md)\n' >> "$skill/SKILL.md"
 expect "link to missing file fails" "FAIL: ./SKILL.md links to missing file references/nope.md" --complete
 
 fresh
+# shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
 printf '\n```kotlin\nval x = 1\n```\n' >> "$skill/references/readability.md"
 expect "kotlin fence outside lang fails" "FAIL: ./references/readability.md has a kotlin or java fence outside references/lang/" --complete
 
