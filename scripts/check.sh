@@ -82,7 +82,7 @@ check_skill() {
 
 check_complete() {
     local file
-    for file in SKILL.md references/{understand,map,readability,tests,refactor,patterns,technology}.md \
+    for file in SKILL.md references/{understand,map,readability,tests,refactor,patterns,technology,backend}.md \
         references/lang/{kotlin,java,spring-boot}.md \
         references/patterns/{strategy,template-method,factory,builder,adapter,decorator,facade,observer,repository-specification}.md; do
         [[ -f $file ]] || fail "Missing $file"

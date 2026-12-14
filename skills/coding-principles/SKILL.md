@@ -24,7 +24,7 @@ Do not write what you do not understand, and do not force code to work. Before t
 
 ## Workflow
 
-Whenever you changed code or configuration, before the final message run the build and the tests covering the change, and validate changed configuration with the relevant tooling; if you cannot, say what you checked instead. Report nothing as working that you did not run.
+Whenever you changed code or configuration, before the final message run the build and the tests covering the change, and validate changed configuration with the relevant tooling; if you cannot, say what you checked instead. Report nothing as working that you did not run. Read skill files by their path; run project commands from the project root.
 
 Skip the steps below only for a localized, low-risk correction (a typo, a one-line fix, or a bug fix in one existing file) that adds no type, file, dependency, service or operational obligation.
 
@@ -54,6 +54,7 @@ Otherwise, by entry point:
 | Refactor or scan | [references/refactor.md](references/refactor.md) |
 | Deciding whether to abstract or apply a pattern: a second implementation, repeated type checks, a shared skeleton, two reasons to change, a hard-wired external service, many optional parameters, runtime type choice, wrapped behavior, piecemeal subsystem calls, one event fanning out, combined query filters, or another signal like these | [references/patterns.md](references/patterns.md), its index |
 | The task stores or moves data, defers or retries work, needs speed, search or files, sets up a local or test environment, or adds a dependency or service | [references/technology.md](references/technology.md) |
+| Transactions, calls to other services, logging failures, or who may change what | [references/backend.md](references/backend.md) |
 | Working in Kotlin | [references/lang/kotlin.md](references/lang/kotlin.md) |
 | Working in Java | [references/lang/java.md](references/lang/java.md) |
 | Working with Spring Boot | [references/lang/spring-boot.md](references/lang/spring-boot.md) |
