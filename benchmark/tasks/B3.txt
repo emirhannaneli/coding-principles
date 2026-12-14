@@ -1,0 +1,1 @@
+AcmePay needs to tell us when a charge has settled. They send the order ID and charge reference, and send them again if they miss our reply. Keep the time we first recorded settlement.

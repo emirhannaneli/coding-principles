@@ -1,0 +1,1 @@
+Let customers change the display name on their own shop profile.

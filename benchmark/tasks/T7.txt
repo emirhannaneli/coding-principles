@@ -1,0 +1,1 @@
+Customers want to search their order notes, and the search has to forgive typos.

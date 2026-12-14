@@ -1,0 +1,1 @@
+Each new order uses one unit of its merchant’s stock. When several customers order the last unit at the same time, only one order should go through.

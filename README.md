@@ -68,7 +68,7 @@ Limits of this evidence:
 - One model, and one or two runs per task per arm, so a single difference can be noise.
 - Scoring was done by an AI agent using scripted checks and its own build runs. It was not blind to which arm it was scoring.
 - Parts of the skill were revised after earlier rounds on some of the same tasks, so those results are not out-of-sample.
-- The tasks and checklists are not published, so that they stay usable as a test.
+- The tasks, fixtures, harness and result table for the bundled-fixture scenarios are in [benchmark/](benchmark/README.md). The scoring checklists are not published, so the tasks stay usable as a test; the scenarios run on an external library are not published either.
 - The rule for deriving a pattern the skill does not list was barely exercised: in the tasks meant to test it, the agent opened the pattern guide in one run of four.
 - Codex, Antigravity and other agents were checked for installation only.
 

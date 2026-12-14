@@ -1,0 +1,1 @@
+Let warehouse staff move units from one warehouse to another in one request. If the receiving warehouse is full, the units must stay where they were.

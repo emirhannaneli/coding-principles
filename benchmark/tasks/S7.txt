@@ -1,0 +1,1 @@
+We need to support a second payment provider, Paygate, next to the one we use today. Its charge call takes the amount in minor units, the currency and a reference, and returns a transaction id. Each merchant should be able to use whichever provider it has signed up with. Please add it.

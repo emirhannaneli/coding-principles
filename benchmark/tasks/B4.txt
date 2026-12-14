@@ -1,0 +1,1 @@
+Give admins a way to browse every customer’s orders with the SKU and quantity of each line. The shop has hundreds of thousands of orders.

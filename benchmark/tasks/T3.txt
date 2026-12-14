@@ -1,0 +1,1 @@
+We need to record audit events. Each kind of event has different fields and new kinds will keep coming.

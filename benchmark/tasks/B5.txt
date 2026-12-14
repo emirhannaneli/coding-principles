@@ -1,0 +1,1 @@
+At checkout, show the shipping price from ParcelCo in the response to the customer’s create-order request.

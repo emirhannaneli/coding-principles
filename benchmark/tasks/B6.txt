@@ -1,0 +1,1 @@
+Our mobile app needs a code and a message it can read when creating an order fails. It needs to tell bad input, an unknown merchant, and a merchant closed for orders apart. Currency must be three uppercase letters.

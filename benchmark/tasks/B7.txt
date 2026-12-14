@@ -1,0 +1,1 @@
+Support has an order ID, but when a payment fails in production they can’t tell what went wrong at AcmePay. Give them enough information to investigate.

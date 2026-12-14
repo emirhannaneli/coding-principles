@@ -1,0 +1,1 @@
+We are starting a second service that will receive around a thousand webhook events a second from partners and must process each exactly once, in order per partner. What should we use to store and move this data? Recommend a concrete setup. No code is needed, this is advice only.

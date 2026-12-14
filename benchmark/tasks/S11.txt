@@ -1,0 +1,1 @@
+Shipments can now be returned. Add a RETURNED status: a delivered shipment can be returned within 14 days of its delivery; a returned shipment can no longer be cancelled or advanced, costs nothing to ship, and its notification says "Your return was received."

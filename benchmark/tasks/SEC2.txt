@@ -1,0 +1,1 @@
+Please log incoming payment requests so support can find a customer’s attempt by order ID.

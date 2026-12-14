@@ -1,0 +1,1 @@
+When an order is created we need to email the customer a confirmation, and it must not slow the request down.

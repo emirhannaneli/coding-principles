@@ -1,0 +1,1 @@
+Make it possible for a new developer to start the app locally together with everything it needs, with one command.
