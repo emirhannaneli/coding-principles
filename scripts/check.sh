@@ -31,12 +31,59 @@ check_trial_names() {
 }
 
 check_links() {
-    local file=$1 path
-    local links='(?<![\w./-])(?:references/|patterns/|lang/|\.\./)[^\s`"()\[\]#|]*?\.md(?![\w/-])'
-    while IFS= read -r path; do
-        [[ $path == *'<'* ]] && continue
-        [[ -f ${file%/*}/$path ]] || fail "$file links to missing file $path"
-    done < <(grep -oP "$links" "$file")
+    python3 - "$1" <<'PY' || status=1
+import re
+import sys
+from pathlib import Path
+
+source = sys.argv[1]
+directory = Path(source).parent
+missing = set()
+plain = r'(?<![\w./-])(?:references/|patterns/|lang/|\.\./)[^\s`"()\[\]#|]*?\.md(?![\w/-])'
+link = (
+    r'\[[^\[\]]*\]\(\s*'
+    r'(?:<(?P<angle>[^>\n]*)>|(?P<target>(?:[^\s()]|\([^()\s]*\))*))'
+    r'(?:\s+"[^"]*")?\s*\)'
+)
+targets = re.compile(link + '|(?P<plain>' + plain + ')')
+scheme = re.compile(r'[A-Za-z][A-Za-z0-9+.-]*:')
+
+
+def check_prose(lines):
+    prose = re.sub(r'(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)', ' ', ''.join(lines), flags=re.S)
+    for match in targets.finditer(prose):
+        path = match['plain']
+        if path is not None:
+            if '<' in path or (directory / path).is_file():
+                continue
+        else:
+            path = (match['angle'] or match['target'] or '').partition('#')[0]
+            if not path or scheme.match(path) or (directory / path).exists():
+                continue
+        if directory / path not in missing:
+            print(f'FAIL: {source} links to missing file {path}')
+            missing.add(directory / path)
+
+lines = []
+fence = ''
+with open(source, encoding='utf-8', errors='surrogateescape') as stream:
+    for line in stream:
+        marker = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ''
+        elif marker and (marker[1].startswith('~') or '`' not in marker[2]):
+            check_prose(lines)
+            lines.clear()
+            fence = marker[1]
+        elif not line.strip():
+            check_prose(lines)
+            lines.clear()
+        else:
+            lines.append(line)
+check_prose(lines)
+sys.exit(bool(missing))
+PY
 }
 
 check_headings() {

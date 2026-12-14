@@ -45,6 +45,42 @@ printf '\nSee [x](references/nope.md)\n' >> "$skill/SKILL.md"
 expect "link to missing file fails" "FAIL: ./SKILL.md links to missing file references/nope.md" --complete
 
 fresh
+printf '\n[x](missing.md)\n' >> "$skill/references/backend.md"
+expect "missing sibling link fails" "FAIL: ./references/backend.md links to missing file missing.md" --complete
+
+fresh
+printf '\n[x](./tests.md#example)\n' >> "$skill/references/backend.md"
+expect "sibling link with fragment passes" "" --complete
+
+fresh
+printf '\n[x](../SKILL.md)\n' >> "$skill/references/backend.md"
+expect "parent link passes" "" --complete
+
+fresh
+printf '\n[x](#section) [x](https://example.com/a.md) [x](mailto:x@example.com)\n' >> "$skill/references/backend.md"
+expect "anchors and URLs pass" "" --complete
+
+fresh
+cat >> "$skill/references/backend.md" <<'MD'
+
+`[x](missing.md)` and ``[x](patterns/absent.md) with a ` inside``
+````
+```
+[x](missing.md)
+````
+~~~text
+[x](missing.md)
+~~~
+[patterns/label.md](tests.md)
+MD
+expect "links in code and paths in link labels are ignored" "" --complete
+
+fresh
+printf '\nSee patterns/nope.md twice: [x](patterns/nope.md#example). Also see lang/absent.md.\n' >> "$skill/references/backend.md"
+expect "plain references and links report each missing target once" \
+    $'FAIL: ./references/backend.md links to missing file patterns/nope.md\nFAIL: ./references/backend.md links to missing file lang/absent.md' --complete
+
+fresh
 # shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
 printf '\n```kotlin\nval x = 1\n```\n' >> "$skill/references/readability.md"
 expect "kotlin fence outside lang fails" "FAIL: ./references/readability.md has a kotlin or java fence outside references/lang/" --complete
@@ -56,7 +92,7 @@ expect "description not starting with Use when fails" "FAIL: SKILL.md descriptio
 fresh
 rm "$skill/references/lang/java.md"
 link='FAIL: ./SKILL.md links to missing file references/lang/java.md'
-expect "deleted java.md fails under --complete" "$link"$'\n'"$link"$'\nFAIL: Missing references/lang/java.md' --complete
+expect "deleted java.md fails under --complete" "$link"$'\nFAIL: Missing references/lang/java.md' --complete
 
 if (( bad )); then
     printf '%d case(s) wrong\n' "$bad"
