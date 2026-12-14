@@ -1,6 +1,6 @@
 ---
 name: coding-principles
-description: Use when writing code, adding a feature or endpoint, refactoring, reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision) in Kotlin, Java or Spring Boot projects.
+description: Use when writing code in any language, adding a feature or endpoint, refactoring, reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java and Spring Boot have dedicated references; any other language, framework or technology follows the same rules.
 metadata:
   version: "0.1.0" # x-release-please-version
 ---
@@ -14,7 +14,9 @@ metadata:
 
 ## Main rule
 
-Open the seam; fill it when needed. A seam (interface, generic parameter, open or default method) costs almost nothing; unused implementation costs upkeep. Apply a pattern only on a concrete signal; otherwise write plain code: keep one concrete type until a signal calls for an interface.
+Open the seam; fill it when needed. Open a seam (interface, generic parameter, open or default method) only on a concrete signal: a second implementation, a dependency boundary, something untestable. Apply a pattern only on a concrete signal; until then plain code with one concrete type.
+
+**Lists are examples.** The tables and lists in this skill are examples, not limits. For a case they do not name (another pattern, language, framework, library or technology), ask what the listed ones answer: what concrete signal calls for it, when it should not be used, what it costs, and whether the project, language or framework already provides it. Verify it in its documentation as the Second rule requires. With no signal, write plain code. State the choice and its signal in the final message.
 
 ## Second rule
 
@@ -22,7 +24,9 @@ Do not write what you do not understand, and do not force code to work. Before t
 
 ## Workflow
 
-For a typo, a one-line fix, or a bug fix in one existing file adding no type, file or dependency: make it, run its existing tests, skip the workflow.
+On every path, before the final message, run the build and tests covering your change; if you cannot, say what you checked instead. Report nothing as working that you did not run.
+
+For a typo, a one-line fix, or a bug fix in one existing file adding no type, file or dependency: make it, skip the workflow.
 
 Otherwise, by entry point:
 
@@ -34,8 +38,8 @@ Otherwise, by entry point:
 1. Read `docs/architecture/MAP.md`; if missing, build it, see [references/map.md](references/map.md).
 2. Search what exists, in order: map, codebase (full search, not sampling), standard library, installed dependencies. Reuse; new code comes last.
 3. Understand the API: [references/understand.md](references/understand.md).
-4. Decide: on a match in the signal table in [references/patterns.md](references/patterns.md), open its `references/patterns/<pattern>.md`; otherwise plain code.
-5. Write per [references/readability.md](references/readability.md) and the matching `references/lang/` files.
+4. Decide: a match in the signal table in [references/patterns.md](references/patterns.md) opens its `references/patterns/<pattern>.md`. With no match, derive one by the criteria in its "A pattern not listed" section, or write plain code.
+5. Write per [references/readability.md](references/readability.md) and the matching `references/lang/` file. With no matching file, apply the same rules, prefer the language's and framework's own constructs over a hand-built pattern, follow the project's conventions, and verify each construct in its documentation.
 6. Test per [references/tests.md](references/tests.md). If a test fails, return to step 3.
 7. Update the map for a new extension point, shared helper or pattern.
 
@@ -52,3 +56,4 @@ Otherwise, by entry point:
 | Working in Kotlin | [references/lang/kotlin.md](references/lang/kotlin.md) |
 | Working in Java | [references/lang/java.md](references/lang/java.md) |
 | Working with Spring Boot | [references/lang/spring-boot.md](references/lang/spring-boot.md) |
+| A language or framework with no file here | No file; apply step 5 |

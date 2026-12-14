@@ -2,13 +2,23 @@
 
 ## Template
 
-Use these sections in order:
+Use these six sections, in order, as the required minimum. A project may need a section they do not cover, for example data stores and messaging, or build and deployment; add it after these, in the same style (what exists, where, and what to reuse):
 
-```markdown
+````markdown
 # Architecture Map
 
 ## Layers and dependency direction
-Modules or top-level packages, what each owns, and which direction dependencies move between them.
+```mermaid
+flowchart TD
+    Api --> Notifications
+    Notifications --> Storage
+    Notifications --> NotificationSender
+```
+One line per module or top-level package, in the form `<module>: <what it owns>. Depends on: <comma-separated modules, or "nothing">.`
+
+- Api: HTTP endpoints. Depends on: Notifications.
+- Notifications: sending logic. Depends on: Storage, NotificationSender.
+- Storage: persistence. Depends on: nothing.
 
 ## Extension points
 First place to check before adding a feature — concrete recipes in the form "To add a new X: implement Y, register it in Z" (or how Y is discovered automatically).
@@ -25,13 +35,18 @@ Project-specific naming conventions, type prefixes or suffixes, package layout, 
 
 ## Known debt
 Duplication, mixed-responsibility files, naming inconsistencies, or fragile areas noticed while reading and left untouched.
-```
+````
 
 ## How to build it
 
 Read from the outside in, sampling enough of each group to establish the structure without reading every file line by line:
 
-1. **Build configuration and directory tree (`Layers and dependency direction`).** Read root and module build files to identify modules, language and dependency versions, and entry points. List top-level packages and inspect `import` statements across packages to confirm the actual dependency direction.
+1. **Build configuration and directory tree (`Layers and dependency direction`).** Read root and module build files to identify modules, language and dependency versions, and entry points. List top-level packages and inspect `import` statements across packages to confirm the actual dependency direction. Then draw the diagram at the top of the section:
+   - Write the list first: one line per module or top-level package, in the template's form. Two modules that depend on each other both say so, and the cycle is also recorded under `Known debt`.
+   - Draw the diagram from the list, never the other way round: the arrows are exactly the "Depends on" entries, one arrow per entry, nothing more and nothing less. `A --> B` means A depends on B. A module with no dependencies still appears as a node.
+   - One node per listed module, not per class. An extension-point interface named under `Extension points` may appear as a node only when its owning module lists it under "Depends on".
+   - Keep it readable: when it would pass about fifteen nodes, group packages into their module.
+   - Plain Mermaid only: node ids are simple alphanumerics, labels with punctuation are quoted, no styling, no click handlers.
 2. **Contracts, base types, and implementations (`Extension points`, `Patterns in use`).** Locate interfaces, abstract classes, sealed hierarchies, and open base classes.
    - **With LSP:** use `find-implementations` (and `find-references` for registration or wiring sites) on each contract or base type.
    - **Without LSP:** run `grep -rnE '(:|implements|extends|,)[[:space:]]*InterfaceName\b' --include='*.kt' --include='*.java' .` (adjust `--include` for other languages). Also check nested or sealed subtypes and places where the framework registers implementations.
@@ -41,11 +56,13 @@ Read from the outside in, sampling enough of each group to establish the structu
 4. **Conventions in concrete code (`House style`).** Sample representative classes and record how packages are organized, how things are named, how dependencies are wired, and how errors are reported — all derived from the code, never from external preferences.
 5. **Structural issues (`Known debt`).** Record duplication, files or classes with more than one responsibility, and inconsistent naming spotted while reading, each with file paths. Do not fix them while mapping.
 
-6. **Completeness pass (before the map is done).** Every template section has entries or says "none found". Each family listed under `Extension points` carries its naming convention with one example. Each base type listed under `Patterns in use` as a fixed skeleton names the steps it fixes and the steps it leaves open.
+6. **Completeness pass (before the map is done).** Every template section has entries or says "none found". The diagram's nodes are the listed modules and its arrows are exactly the "Depends on" entries. Each family listed under `Extension points` carries its naming convention with one example. Each base type listed under `Patterns in use` as a fixed skeleton names the steps it fixes and the steps it leaves open.
 
 ## How to keep it current
 
 - **Commit it:** `docs/architecture/MAP.md` lives in the repository and is committed alongside the code changes it describes.
+- **Keep the diagram in step:** when a change alters a layer, a dependency direction or an extension point, update the "Depends on" list and the diagram in the same edit.
 - **Update on new seams:** Update the map when work adds a new extension point, a new shared helper, or a new pattern use.
 - **Record only project-specific facts:** Document only what is specific to this project; never record standard language or framework behavior.
+- **Code is the source of truth:** when the map and the code disagree, trust the code and correct the map.
 - **Keep it short:** Maintain a concise index of types, paths, and recipes — not tutorials or copied comments — and remove stale entries when code moves or is deleted.

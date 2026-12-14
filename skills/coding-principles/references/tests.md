@@ -7,3 +7,4 @@ This file covers how a test reads, not when it is written. Order of work is the 
 - A test file reads like a document describing what the class does. Order and group tests so scanning the names gives the class's contract.
 - When setup repeats, extract small helpers with descriptive names. Keep the data that matters to the test visible in the test itself.
 - Test behavior, not implementation details. A refactor that keeps behavior must not break tests.
+- When a test fails, fix the code or prove the test wrong and say so; never loosen an assertion, delete, disable or skip a test to get a green run.

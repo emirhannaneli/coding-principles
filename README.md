@@ -1,16 +1,16 @@
 # coding-principles
 
-An agent skill for Claude Code, Codex, Antigravity and other agents that steers generated Kotlin, Java and Spring Boot code toward being readable, minimal, flexible and modular. It works against both spaghetti (features stuffed into existing files, duplicated code) and patterns added for their own sake: the agent is told to apply a design pattern only when a concrete signal is present in the code, and to write plain code otherwise.
+An agent skill for Claude Code, Codex, Antigravity and other agents that steers generated code in any language toward being readable, minimal, flexible and modular. It works against both spaghetti (features stuffed into existing files, duplicated code) and patterns added for their own sake: the agent is told to apply a design pattern only when a concrete signal is present in the code, and to write plain code otherwise. Kotlin, Java and Spring Boot have dedicated references. Every table and list in the skill is a set of examples, not a limit: for a pattern, language, framework or technology it does not name, the agent is told to derive the choice by the same criteria (concrete signal, when not to use it, cost, whether the project or framework already provides it) and to verify it in documentation.
 
 ## What it does
 
 These are the instructions the skill gives the agent. No hook or check enforces them.
 
-- Builds a project map at `docs/architecture/MAP.md` when one is missing (layers, extension points, patterns in use, shared helpers, house style) and updates it when a change adds to them.
+- Builds a project map at `docs/architecture/MAP.md` when one is missing (layers, extension points, patterns in use, shared helpers, house style), including a Mermaid diagram of layers and dependency direction (GitHub and most IDEs render it), and updates it when a change adds to them.
 - Searches the map, codebase, standard library and installed dependencies for existing code before writing new code.
 - Checks a library or API against the installed version's source or official documentation before using it; when it cannot, it holds back only the unverified call, says what it could not verify and asks only what no source could answer.
-- Decides on a design pattern from a signal table, keeping a single concrete type when no signal matches.
-- Writes code and tests that read top to bottom, using native Kotlin, Java and Spring Boot constructs before hand-built patterns.
+- Decides on a design pattern from a table of common signals, which are examples; for a signal the table does not name it asks for a concrete signal, a when-not and the cost, prefers what the language or framework already offers, and keeps plain code when there is no signal.
+- Writes code and tests that read top to bottom, using the language's and framework's own constructs before hand-built patterns (dedicated references for Kotlin, Java and Spring Boot; other languages follow the same rules and the project's conventions).
 - Applies a refactor the request spells out directly; for any other refactor it reports first and waits for approval; both run in small behavior-preserving steps with tests staying green.
 
 ## Install
@@ -29,20 +29,50 @@ npx skills add emirhannaneli/coding-principles -g -a claude-code codex antigravi
 npx skills update coding-principles
 ```
 
-Agents that choose skills by description load it when asked to write, refactor or review Kotlin, Java or Spring Boot code, or to answer a design question about it. Loading was checked in Claude Code only.
+Agents that choose skills by description load it when asked to write, refactor or review code in any language, or to answer a design question about it. See Evidence below for how often that held.
+
+## Evidence
+
+The skill was measured by giving the same task to the same model twice, once without the skill and once with it, in headless Claude Code sessions with other customisation switched off. In the with-skill run the skill was copied into the project and the prompt began with one line telling the agent to read and follow it, so these figures measure the skill once loaded, not whether it loads. There were 20 tasks (one was run on two codebases, so 21 comparisons): most on a Kotlin and Spring library or a Kotlin and Spring Boot sample app, one on a Python package, one in an empty directory and one that asked for advice only. Each was scored against a checklist. The figures below are from the round run in December 2026 with Claude Sonnet 5.5 on the skill as released in 0.2.0.
+
+Where the skill changed the outcome:
+
+- **Checking an API before calling it.** With the skill the agent read the installed dependency before using an unfamiliar or version-sensitive API in 3 of 3 runs; without it, in 0 of 2. The code written without the check still compiled and passed its tests in both runs.
+- **Running the build before reporting.** On a small fix and a small refactor the agent with the skill ran the tests in 2 of 2 runs; without it the agent did not try in either.
+- **Project map.** The map named 6 of 7 known structures with the skill and 5 of 7 without, (one run; the item that differed has varied between runs). Its diagram matched its dependency list in both codebases mapped; the diagram was checked against the map's own list, not against the code.
+- **Tests.** Only the agent with the skill tested that one user cannot read another user's record. In a from-scratch task only it wrote test names as sentences; in an existing project both arms did (one run each).
+
+Where it made no difference, because the model did the task well without it: adding a feature to an existing family of types, adding a second provider behind an interface, writing tests for a service, fixing a red build without weakening a test, a one-line edit, a small Python feature, and choosing infrastructure (neither arm added a broker, a cache or a second database unasked).
+
+What it did not fix, in either arm: one repeated block was missed in all 3 refactor scans; a status checked in several places stayed scattered when a new status was added; and a mail dependency was added without stating alternatives or cost.
+
+Where it was worse: on an architecture-advice task the agent without the skill stated its assumptions and asked about hosting and team experience, and the agent with the skill did not; on a confirmation-email task the agent without the skill sent the mail only after the transaction committed, and the agent with the skill did not guard that; and after one small fix the agent with the skill said it found no existing test for the function although one exists.
+
+What it costs: the agent with the skill took more turns in 19 of the 21 tasks, from 1.2 to 4 times as many and typically 1.5 to 2, because it reads reference files and writes the map. Only turns were counted, not tokens or price.
+
+Loading, in Claude Code only: the skill loaded in 14 of 16 runs of coding requests (Kotlin, Java and Spring 9 of 10, Go 2 of 2, TypeScript 2 of 2, Python 1 of 2) and in 0 of 10 runs of requests that were not about code. This check ran in plan mode with at most three turns, on 8 coding prompts and 5 other prompts, twice each, so each per-language figure rests on two runs of one prompt.
+
+Limits of this evidence:
+
+- One model, and one or two runs per task per arm, so a single difference can be noise.
+- Scoring was done by an AI agent using scripted checks and its own build runs. It was not blind to which arm it was scoring.
+- Parts of the skill were revised after earlier rounds on some of the same tasks, so those results are not out-of-sample.
+- The tasks and checklists are not published, so that they stay usable as a test.
+- The rule for deriving a pattern the skill does not list was barely exercised: in the tasks meant to test it, the agent opened the pattern guide in one run of four.
+- Codex, Antigravity and other agents were checked for installation only.
 
 ## Layout
 
 ```text
 skills/coding-principles/
-├── SKILL.md                                  # Core rules, workflow and reference dispatch table
+├── SKILL.md                                  # Core rules, workflow and reference dispatch list
 └── references/
     ├── understand.md                         # Verify installed APIs before writing; stop if unverified
     ├── map.md                                # Template and steps for docs/architecture/MAP.md
     ├── readability.md                        # Top-to-bottom order, one abstraction level, guard clauses
     ├── tests.md                              # Sentence names, arrange/act/assert, behavior over internals
     ├── refactor.md                           # Report first, get approval, pin behavior, small green steps
-    ├── patterns.md                           # Signal table plus interface extraction and class splitting
+    ├── patterns.md                           # Table of common signals, plus interface extraction and class splitting
     ├── patterns/                             # Signal, when not, cost and language-neutral example
     │   ├── adapter.md                        # Invert direct external-service calls for isolated testing
     │   ├── builder.md                        # Constructors with four or more optional parameters
@@ -61,7 +91,7 @@ skills/coding-principles/
 
 ## Adding a language
 
-Add `skills/coding-principles/references/lang/<language>.md` following the existing `lang/` files (the language's own tool for each job, when to use it and when not, and one short example per topic) and add a row to the table in `skills/coding-principles/SKILL.md` (plus the language name in its frontmatter `description` if it should trigger automatically). Core guides and pattern files stay language-neutral.
+The skill works without a file for a language; add one only for extra guidance. Add `skills/coding-principles/references/lang/<language>.md` following the existing `lang/` files (the language's own tool for each job, when to use it and when not, and one short example per topic) and add a line to the list in `skills/coding-principles/SKILL.md` (the `description` already covers any language). Core guides and pattern files stay language-neutral.
 
 ## License
 
@@ -76,6 +106,8 @@ bash scripts/check.sh --complete   # structural check of the skill content
 bash scripts/check.test.sh         # self-test of the check script
 ```
 
+CI also runs ShellCheck on the scripts.
+
 Commits must follow [Conventional Commits](https://www.conventionalcommits.org/), because they drive the version: `fix:` bumps the patch, `feat:` bumps the minor, and `!` or a `BREAKING CHANGE:` footer bumps the major. While the version is below 1.0.0, a breaking change bumps the minor instead.
 
-Releases use [release-please](https://github.com/googleapis/release-please-action). It keeps a release pull request open on `main` with the next version and the `CHANGELOG.md` update; the first release is `v0.1.0`. Merging that pull request tags `vX.Y.Z`, creates the GitHub release and updates `metadata.version` in `skills/coding-principles/SKILL.md`. One-time setup: enable Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests", or the release workflow cannot open its pull request. Pull requests opened with the default `GITHUB_TOKEN` do not start CI automatically, so a maintainer with write access has to approve the run, or the release workflow needs a personal access token or app token.
+Releases use [release-please](https://github.com/googleapis/release-please-action). It keeps a release pull request open on `main` with the next version and the `CHANGELOG.md` update; Merging that pull request tags `vX.Y.Z`, creates the GitHub release and updates `metadata.version` in `skills/coding-principles/SKILL.md`. One-time setup: enable Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests", or the release workflow cannot open its pull request. Pull requests opened with the default `GITHUB_TOKEN` do not start CI automatically, so a maintainer with write access has to approve the run, or the release workflow needs a personal access token or app token.

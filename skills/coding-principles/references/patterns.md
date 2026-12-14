@@ -1,5 +1,7 @@
 # Patterns
 
+These are the common cases. The table is a set of examples, not a closed list; see "A pattern not listed" below.
+
 | Signal | Response | Open |
 |---|---|---|
 | The same type check (`if`/`when`/`switch`) appears in a second place | Strategy / polymorphism | [`patterns/strategy.md`](patterns/strategy.md) |
@@ -13,10 +15,20 @@
 | The caller drives a complex subsystem piece by piece | Facade | [`patterns/facade.md`](patterns/facade.md) |
 | One event triggers several unrelated places | Observer / event | [`patterns/observer.md`](patterns/observer.md) |
 | Query conditions are built by combining | Specification / Repository | [`patterns/repository-specification.md`](patterns/repository-specification.md) |
-| None of these | Plain code, no abstraction | — |
 
 ## Signals without a pattern file
 
 **Extract an interface.** Keep the concrete implementation until the second one arrives. Then extract the operations their caller needs and both implementations share. Leave details unique to each implementation on its concrete type.
 
 **Split a class.** Identify which methods and data change together for each reason. Move each group behind an operation its caller can name. See [`readability.md`](readability.md).
+
+## A pattern not listed
+
+A pattern or a language or framework construct that is not in the table is allowed when you can name all of these in the same shape the pattern files use (Signal, When not, Cost, Example):
+
+- **Signal:** the concrete signal in the code or the request that calls for it. A state machine fits an object whose behavior changes with a status that several methods check; a pipeline fits one input passing through ordered, independently changing stages.
+- **When not:** the case where it is not worth it. A single status check in one place needs no state machine.
+- **Cost:** what it adds to read, trace, test or maintain.
+- **Example:** one short, language-neutral case that shows the before and after.
+
+If the language or framework already offers the construct, use that instead of building the pattern by hand. If you cannot name a concrete signal, write plain code with no abstraction. Check the construct in its documentation before use (see [`understand.md`](understand.md)), and state the choice and its signal in the final message.

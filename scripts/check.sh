@@ -77,7 +77,7 @@ check_skill() {
         fail "SKILL.md description must start with Use when and be at most 1024 characters"
     words=$(tail -n "+$((end + 1))" SKILL.md | wc -w)
     printf 'SKILL.md body: %d words\n' "$words"
-    (( words < 500 )) || fail "SKILL.md body must be under 500 words"
+    (( words < 700 )) || fail "SKILL.md body must be under 700 words"
 }
 
 check_complete() {

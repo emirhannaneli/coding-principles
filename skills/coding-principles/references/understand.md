@@ -19,15 +19,16 @@ Stop. Do not try variations of the same call. Read the full error, then the docs
 
 ## Signs of forcing
 
-Seeing any of these means stop and read:
+Seeing any of these, or something like them, means stop and read:
 
 - The same approach has failed a second time.
 - A suppression, unchecked cast or non-null assertion was added only so the code compiles.
 - Reflection reaches into a private field.
 - A fix is copied and you cannot say why it works.
 - Hand-written code works around what the framework already offers.
+- An assertion was loosened, or a test was deleted, disabled or skipped, so that the suite passes.
 
-## Excuses that mean you skipped a step
+## Excuses that mean you skipped a step (examples)
 
 | Excuse | Reality |
 |---|---|
