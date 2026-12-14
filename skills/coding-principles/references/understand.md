@@ -7,7 +7,7 @@ Never write against a library, framework feature or API you have not checked. An
 First read the installed version from the build file or lockfile; never assume the latest.
 
 1. The project's own code and the map. This settles project conventions, and it verifies only the exact calls literally present there. Any type, annotation, signature or framework behavior not literally shown needs step 2 or 3.
-2. The dependency's own source, KDoc or Javadoc: a cached sources archive, or class and method signatures in the cached compiled archive. Use go-to-definition if the editor offers it.
+2. The dependency's own source or API docs, in whatever form the ecosystem ships them: a sources archive, vendored or installed package source, type declarations, compiled signatures (on the JVM: KDoc or Javadoc in a cached sources archive, or signatures in the cached compiled archive). Use go-to-definition if the editor offers it.
 3. The official documentation for the installed version.
 4. Release notes and migration guides, when behavior changed between versions.
 

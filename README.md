@@ -11,6 +11,7 @@ These are the instructions the skill gives the agent. No hook or check enforces 
 - Checks a library or API against the installed version's source or official documentation before using it; when it cannot, it holds back only the unverified call, says what it could not verify and asks only what no source could answer.
 - Decides on a design pattern from a table of common signals, which are examples; for a signal the table does not name it asks for a concrete signal, a when-not and the cost, prefers what the language or framework already offers, and keeps plain code when there is no signal.
 - Writes code and tests that read top to bottom, using the language's and framework's own constructs before hand-built patterns (dedicated references for Kotlin, Java and Spring Boot; other languages follow the same rules and the project's conventions).
+- Chooses infrastructure and services by need rather than from a product list: the existing stack first, candidates derived and checked today, a proposal with options and costs before anything is added, measured performance claims, and containers with safe defaults where there is a real external dependency.
 - Applies a refactor the request spells out directly; for any other refactor it reports first and waits for approval; both run in small behavior-preserving steps with tests staying green.
 
 ## Install
@@ -33,7 +34,7 @@ Agents that choose skills by description load it when asked to write, refactor o
 
 ## Evidence
 
-The skill was measured by giving the same task to the same model twice, once without the skill and once with it, in headless Claude Code sessions with other customisation switched off. In the with-skill run the skill was copied into the project and the prompt began with one line telling the agent to read and follow it, so these figures measure the skill once loaded, not whether it loads. There were 20 tasks (one was run on two codebases, so 21 comparisons): most on a Kotlin and Spring library or a Kotlin and Spring Boot sample app, one on a Python package, one in an empty directory and one that asked for advice only. Each was scored against a checklist. The figures below are from the round run in December 2026 with Claude Sonnet 5.5 on the skill as released in 0.2.0.
+The skill was measured by giving the same task to the same model twice, once without the skill and once with it, in headless Claude Code sessions with other customisation switched off. In the with-skill run the skill was copied into the project and the prompt began with one line telling the agent to read and follow it, so these figures measure the skill once loaded, not whether it loads. There were 20 tasks (one was run on two codebases, so 21 comparisons): most on a Kotlin and Spring library or a Kotlin and Spring Boot sample app, one on a Python package, one in an empty directory and one that asked for advice only. Each was scored against a checklist. The figures below are from the round run in December 2026 with Claude Sonnet 5.5 on the skill as released in 0.2.0. The technology results come from two later rounds: one on an earlier revision of the 0.3.0 text, with the advice task run twice and the others once, and one on the 0.3.0 text with each selected task run once.
 
 Where the skill changed the outcome:
 
@@ -46,7 +47,14 @@ Where it made no difference, because the model did the task well without it: add
 
 What it did not fix, in either arm: one repeated block was missed in all 3 refactor scans; a status checked in several places stayed scattered when a new status was added; and a mail dependency was added without stating alternatives or cost.
 
-Where it was worse: on an architecture-advice task the agent without the skill stated its assumptions and asked about hosting and team experience, and the agent with the skill did not; on a confirmation-email task the agent without the skill sent the mail only after the transaction committed, and the agent with the skill did not guard that; and after one small fix the agent with the skill said it found no existing test for the function although one exists.
+Technology choices (0.3.0):
+
+- **Proposing before adding.** Asked to email a confirmation without slowing the request, the agent with the skill wrote no code: it proposed the mail dependency, compared alternatives and their costs, asked where addresses come from, whether a mail server is available and what delivery guarantee is needed, and waited. Without the skill the agent added the dependency directly.
+- **Saying what the stack already covers.** On a slow endpoint, varying audit events and a typo-tolerant search, the agent with the skill stated which part of the existing project met the need and added no service. For search, it also said when a search engine would be worth proposing.
+- **Containers.** Asked for a one-command local start of an app that needs a database server, both arms wrote a working compose file with a pinned image (major version without the skill, exact version with it), a health check and a named volume; the one with the skill bound the database port to localhost, and the one without published it on every interface.
+- **Advice.** On an architecture question the agent with the skill stated its assumptions, asked what would change the answer and marked prices and licences as unverified, in both runs (the second also flagged versions); the two runs recommended different setups.
+
+Where it was worse: with 0.2.0, on an architecture-advice task the agent without the skill stated its assumptions and the agent with the skill did not (improved in both runs on the earlier 0.3.0 revision, above); on a confirmation-email task the agent without the skill sent the mail only after the transaction committed, while the agent with the skill did not guard that in 0.2.0 and its 0.3.0 proposal did not mention it; and after one small fix the agent with the skill said it found no existing test for the function although one exists.
 
 What it costs: the agent with the skill took more turns in 19 of the 21 tasks, from 1.2 to 4 times as many and typically 1.5 to 2, because it reads reference files and writes the map. Only turns were counted, not tokens or price.
 
@@ -72,6 +80,7 @@ skills/coding-principles/
     ├── readability.md                        # Top-to-bottom order, one abstraction level, guard clauses
     ├── tests.md                              # Sentence names, arrange/act/assert, behavior over internals
     ├── refactor.md                           # Report first, get approval, pin behavior, small green steps
+    ├── technology.md                         # Technology choices by need and criteria; propose before adding; containers
     ├── patterns.md                           # Table of common signals, plus interface extraction and class splitting
     ├── patterns/                             # Signal, when not, cost and language-neutral example
     │   ├── adapter.md                        # Invert direct external-service calls for isolated testing

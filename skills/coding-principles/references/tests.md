@@ -1,6 +1,6 @@
 # Tests
 
-This file covers how a test reads, not when it is written. Order of work is the user's choice; the shape below applies either way.
+This file covers how a test reads and what to do when one fails, not when it is written. Order of work is the user's choice; the shape below applies either way.
 
 - The test name reads as a sentence and states the behavior, for example "rejects an expired token" rather than `expired`. A failing name should tell the reader what broke without opening the body.
 - Each test checks one behavior, and its arrange, act and assert phases are visible. A blank line or a short comment between the phases is enough.

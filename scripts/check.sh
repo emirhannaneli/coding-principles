@@ -77,12 +77,12 @@ check_skill() {
         fail "SKILL.md description must start with Use when and be at most 1024 characters"
     words=$(tail -n "+$((end + 1))" SKILL.md | wc -w)
     printf 'SKILL.md body: %d words\n' "$words"
-    (( words < 700 )) || fail "SKILL.md body must be under 700 words"
+    (( words < 900 )) || fail "SKILL.md body must be under 900 words"
 }
 
 check_complete() {
     local file
-    for file in SKILL.md references/{understand,map,readability,tests,refactor,patterns}.md \
+    for file in SKILL.md references/{understand,map,readability,tests,refactor,patterns,technology}.md \
         references/lang/{kotlin,java,spring-boot}.md \
         references/patterns/{strategy,template-method,factory,builder,adapter,decorator,facade,observer,repository-specification}.md; do
         [[ -f $file ]] || fail "Missing $file"

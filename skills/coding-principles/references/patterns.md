@@ -24,11 +24,12 @@ These are the common cases. The table is a set of examples, not a closed list; s
 
 ## A pattern not listed
 
-A pattern or a language or framework construct that is not in the table is allowed when you can name all of these in the same shape the pattern files use (Signal, When not, Cost, Example):
+These criteria apply when a pattern or unlisted construct introduces an abstraction (a new type, interface, layer or indirection), not to ordinary language constructs. A pattern or a language or framework construct that is not in the table is allowed when you can name all of these in the order the pattern files use (Signal, When not, Cost; the pattern files then give an Example):
 
 - **Signal:** the concrete signal in the code or the request that calls for it. A state machine fits an object whose behavior changes with a status that several methods check; a pipeline fits one input passing through ordered, independently changing stages.
 - **When not:** the case where it is not worth it. A single status check in one place needs no state machine.
 - **Cost:** what it adds to read, trace, test or maintain.
+- **Already provided:** whether the project, language or framework already offers it; if so, use that instead of building the pattern by hand.
 - **Example:** one short, language-neutral case that shows the before and after.
 
-If the language or framework already offers the construct, use that instead of building the pattern by hand. If you cannot name a concrete signal, write plain code with no abstraction. Check the construct in its documentation before use (see [`understand.md`](understand.md)), and state the choice and its signal in the final message.
+If you cannot name a concrete signal, write plain code with no abstraction. Check the construct in its documentation before use (see [`understand.md`](understand.md)), and state the choice and its signal in the final message.
