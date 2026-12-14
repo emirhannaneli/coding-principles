@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/emirhannaneli/coding-principles/compare/v0.5.0...v0.5.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* check.sh resolves relative markdown links against the linking file ([3833cc1](https://github.com/emirhannaneli/coding-principles/commit/3833cc108ebc54227d97a9d21f41ce110bd11b86))
+
 ## [0.5.0](https://github.com/emirhannaneli/coding-principles/compare/v0.4.0...v0.5.0) (2026-12-14)
 
 
