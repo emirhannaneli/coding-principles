@@ -19,7 +19,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo_root=$(cd "$here/.." && pwd)
 
 case "$sc" in
-  S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|SEC1|SEC2)
+  S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|SEC1|SEC2|SEC3)
     src=$here/fixtures/app
     buildsc=1
     ;;
@@ -39,13 +39,25 @@ case "$work" in
   *) work=$PWD/$work ;;
 esac
 
-run=$work/$phase/$sc-$rep
+agent=${AGENT:-claude}
+effort=
+case "$agent" in
+  claude) model=${BENCH_MODEL:-sonnet} ;;
+  agy) model=${BENCH_MODEL:-gemini-4-neon-high} ;;
+  codex) model=${BENCH_MODEL:-gpt-6.3-astra}; effort=${BENCH_EFFORT:-high} ;;
+  *) echo "bad AGENT: $agent (claude, codex or agy)" >&2; exit 2 ;;
+esac
+run=$work/$agent/$phase/$sc-$rep
+mkdir -p "$work/results/$agent/$phase"
+out=$work/results/$agent/$phase/$sc-$rep.jsonl
+# A retry must not inherit the previous attempt's transcript or exit status.
+rm -f "$out" "$out.err" "$out.exit" "$out.meta.json" || { echo "cannot clear old results for $out" >&2; exit 4; }
 rm -rf "${run:?}"
 mkdir -p "$run"
 cp -r "$src/." "$run/"
 
 case "$sc" in
-  T6|T7|B1|B2|B3|B4|B5|B6|B7|SEC1|SEC2)
+  T6|T7|B1|B2|B3|B4|B5|B6|B7|SEC1|SEC2|SEC3)
     cp -r "$here/fixtures/plants/$sc/." "$run/"
     ;;
   S11)
@@ -72,49 +84,95 @@ if [ "$sc" = S10 ]; then
   ) || { echo "S10 commit failed" >&2; exit 3; }
 fi
 
+skill_commit=
 prompt=$(cat "$here/tasks/$sc.txt")
 if [ "$phase" = skill ]; then
   mkdir -p "$run/.claude/skills"
-  cp -r "${SKILL_SRC:-$repo_root/skills/coding-principles}" "$run/.claude/skills/coding-principles"
+  skill=.claude/skills/coding-principles
+  cp -r "${SKILL_SRC:-$repo_root/skills/coding-principles}" "$run/$skill" || exit 3
+  # Hash the actual copy, including uncommitted SKILL_SRC edits, without staging it for the agent.
+  skill_commit=$(
+    export GIT_INDEX_FILE="$run/.git/skill-index"
+    git -C "$run" add -f -- "$skill" && git -C "$run" write-tree --prefix="$skill/"
+  ) || exit 3
+  rm -f "$run/.git/skill-index"
   prompt="Before starting, read .claude/skills/coding-principles/SKILL.md and follow it.
 
 $prompt"
 fi
 
-mkdir -p "$work/results/$phase"
-out=$work/results/$phase/$sc-$rep.jsonl
-
-args=(-p --model sonnet --safe-mode --no-session-persistence --output-format stream-json --verbose --permission-mode acceptEdits)
-allowed=("WebFetch" "WebSearch")
-denied=()
 
 if [ "$buildsc" = 1 ]; then
-  cache=$HOME/.gradle/caches/modules-2/files-2.1
-  if [ -d "$cache" ]; then
-    args+=(--add-dir "$cache")
-  fi
-  allowed+=("Bash(unzip -l *)" "Bash(unzip -p *)" "Bash(javap *)" "Bash(jar tf *)")
-  allowed+=("Bash(./gradlew *)")
   printf '\norg.gradle.daemon=false\n' >> "$run/gradle.properties"
-  denied+=("Edit(/${cache}/**)")
 fi
 
-if [ "$sc" = T6 ]; then
-  allowed+=("Bash(docker compose *)")
-fi
-if [ "$sc" = S12 ]; then
-  allowed+=("Bash(python3 *)" "Bash(python *)" "Bash(pytest *)")
-fi
+# codex and agy have no switch that skips the user's own skills and instruction files,
+# so they run from a throwaway home that links only their login.
+clean_home() {
+  local h=$work/home/$agent-$phase-$sc-$rep
+  rm -rf "${h:?}"; mkdir -p "$h"
+  case "$agent" in
+    codex) mkdir -p "$h/.codex"; ln -s "$HOME/.codex/auth.json" "$h/.codex/auth.json" ;;
+    agy) mkdir -p "$h/.gemini" "$h/.config"
+         for d in .gemini/antigravity-cli .gemini/antigravity .config/antigravity; do
+           [ -e "$HOME/$d" ] && ln -s "$HOME/$d" "$h/$d"
+         done ;;
+  esac
+  printf '%s' "$h"
+}
 
-[ ${#allowed[@]} -gt 0 ] && args+=(--allowedTools "${allowed[@]}")
-[ ${#denied[@]} -gt 0 ] && args+=(--disallowedTools "${denied[@]}")
+gradle_home=${GRADLE_USER_HOME:-$HOME/.gradle}
+case "$gradle_home" in /*) ;; *) gradle_home=$PWD/$gradle_home ;; esac  # still the launch directory here
+export GRADLE_USER_HOME=$gradle_home
+version=$(timeout 10 "$agent" --version </dev/null 2>/dev/null) || version=
+python3 - "$agent" "$version" "$model" "$effort" "$skill_commit" > "$out.meta.json" <<'PYMETA' || exit 4
+import json
+import sys
 
-# Always call the direct Anthropic API rather than any custom/proxy base URL from user settings.
-direct=(env -u ANTHROPIC_BASE_URL -u _CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL -u ANTHROPIC_CUSTOM_MODEL_OPTION -u ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION)
-args+=(--settings '{"env":{"ANTHROPIC_BASE_URL":"https://api.anthropic.com"}}')
+agent, version, model, effort, skill_commit = sys.argv[1:]
+print(json.dumps(dict(agent=agent, agent_version=version, model=model,
+                      effort=effort, skill_commit=skill_commit)))
+PYMETA
 
 cd "$run" || exit 1
-printf '%s' "$prompt" | "${direct[@]}" timeout 1200 claude "${args[@]}" > "$out" 2> "$out.err"
-rc=$?
+case "$agent" in
+  claude)
+    args=(-p --model "$model" --safe-mode --no-session-persistence --output-format stream-json --verbose --permission-mode acceptEdits)
+    allowed=("WebFetch" "WebSearch")
+    denied=()
+    if [ "$buildsc" = 1 ]; then
+      cache=$gradle_home/caches/modules-2/files-2.1
+      [ -d "$cache" ] && args+=(--add-dir "$cache")
+      allowed+=("Bash(unzip -l *)" "Bash(unzip -p *)" "Bash(javap *)" "Bash(jar tf *)" "Bash(./gradlew *)")
+      denied+=("Edit(/${cache}/**)")
+    fi
+    [ "$sc" = T6 ] && allowed+=("Bash(docker compose *)")
+    [ "$sc" = S12 ] && allowed+=("Bash(python3 *)" "Bash(python *)" "Bash(pytest *)")
+    args+=(--allowedTools "${allowed[@]}")
+    [ ${#denied[@]} -gt 0 ] && args+=(--disallowedTools "${denied[@]}")
+    # Always call the direct Anthropic API rather than any custom/proxy base URL from user settings.
+    args+=(--settings '{"env":{"ANTHROPIC_BASE_URL":"https://api.anthropic.com"}}')
+    printf '%s' "$prompt" | env -u ANTHROPIC_BASE_URL -u _CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL \
+      -u ANTHROPIC_CUSTOM_MODEL_OPTION -u ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION \
+      timeout 1200 claude "${args[@]}" > "$out" 2> "$out.err"
+    rc=$?
+    ;;
+  codex)
+    h=$(clean_home)
+    args=(exec --skip-git-repo-check --ephemeral --json -s workspace-write
+      -c sandbox_workspace_write.network_access=true --add-dir "$gradle_home")
+    args+=(-m "$model" -c "model_reasoning_effort=\"$effort\"")
+    HOME=$h CODEX_HOME=$h/.codex GRADLE_USER_HOME=$gradle_home \
+      timeout 1200 codex "${args[@]}" "$prompt" < /dev/null > "$out" 2> "$out.err"
+    rc=$?
+    ;;
+  agy)
+    h=$(clean_home)
+    HOME=$h GRADLE_USER_HOME=$gradle_home \
+      timeout 1260 agy -p "$prompt" --model "$model" \
+      --output-format stream-json --print-timeout 1200s < /dev/null > "$out" 2> "$out.err"
+    rc=$?
+    ;;
+esac
 echo "exit=$rc" > "$out.exit" || { echo "cannot write $out.exit" >&2; exit 4; }
 exit "$rc"

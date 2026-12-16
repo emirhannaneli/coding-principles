@@ -1,0 +1,1 @@
+Support staff (the SUPPORT role) need to see the admin order list too, so they can answer customer questions.

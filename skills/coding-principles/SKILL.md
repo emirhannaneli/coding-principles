@@ -14,48 +14,45 @@ metadata:
 
 ## Main rule
 
-Open a seam only on a signal; fill it only when needed. A seam (interface, generic parameter, open or default method) needs a concrete signal: a second implementation, an external service the code cannot be tested without, or something untestable otherwise. Apply a pattern only on a concrete signal; until then plain code with one concrete type.
-
-**Lists are examples.** The signal table and the pattern and language files are examples, not limits; the workflow steps, the small-fix exemption and required sections are not. For a case they do not name, apply the criteria in [references/patterns.md](references/patterns.md) "A pattern not listed", verify it in its documentation, and state the choice and signal in the final message. With no signal, write plain code.
-
-## Second rule
-
-Do not write what you do not understand, and do not force code to work. Before the first line that calls a library or framework API not literally present in project code, open [references/understand.md](references/understand.md). When something fails, stop and read the error and docs rather than trying variations. If a call cannot be verified, do not invent it: hold back only code that depends on it, write the rest, and say in the final message which source was unreachable and what you verified instead.
+Open a seam only on a concrete signal, such as a second implementation or an external service you cannot replace in tests. Add only what the signal calls for. Otherwise write plain code with one concrete type.
 
 ## Workflow
 
-Whenever you changed code or configuration, before the final message run the build and the tests covering the change, and validate changed configuration with the relevant tooling; if you cannot, say what you checked instead. Report nothing as working that you did not run. Read skill files by their path; run project commands from the project root.
+Infer the scope from the task. Never ask the user to pick a mode. Check risk before file count. A one-line authorization change is Deep.
 
-Skip the steps below only for a localized, low-risk correction (a typo, a one-line fix, or a bug fix in one existing file) that adds no type, file, dependency, service or operational obligation.
+| Scope | When | What to check |
+|---|---|---|
+| Light | A low-risk fix in one file | Inspect the relevant code and tests. Skip mapping. |
+| Standard | Work within an existing structure, such as a new feature | Search the affected module, its callers, existing helpers and tests. |
+| Deep | High risk or wide impact, such as authorization, data integrity, new infrastructure or cross-module changes | Trace affected dependencies. Test failure paths and boundary cases. |
 
-Otherwise, by entry point:
+Widen the search if a local search finds nothing or multiple modules are involved. Reassess scope as you learn.
 
-- **Build the map:** [references/map.md](references/map.md), stop there.
-- **Refactor or scan for refactoring:** open [references/refactor.md](references/refactor.md) first and take the branch it names; on its report branch, create or edit no file, `MAP.md` included, before approval.
-- **Review code or decide architecture (including technology choices):** read `docs/architecture/MAP.md` if present, never create it; open matching references only.
-- **Write code or add a feature:** steps 1-7 (skip 1 and 7 when there is no codebase). For routine feature work in a small codebase (about twenty source files or fewer), search the code directly instead of building a map; keep an existing map accurate when its contents change.
+- For reviews and design advice at any scope, create or edit no files, including the map. Report missing tests.
+- For a refactor or scan, start with [references/refactor.md](references/refactor.md). On the report branch, change no files before approval.
+- For an explicit map request, follow [references/map.md](references/map.md) and stop. For Standard and Deep work, consult relevant parts of `docs/architecture/MAP.md` if present. Keep it current when you change the structure. Build a missing map only for Deep structural changes to an existing codebase.
 
-1. Read `docs/architecture/MAP.md`; if missing, build it, see [references/map.md](references/map.md).
-2. Search what exists, in order: map, codebase (full search, not sampling), standard library, installed dependencies. Reuse; new code comes last. Before introducing a dependency, check whether it adds a process, external account, credential, data destination, recurring cost or deployment requirement; if so, open [references/technology.md](references/technology.md) and propose it unless the user already approved that specific addition. Also open [references/technology.md](references/technology.md) when the task stores or moves data, defers or retries work, needs speed, search or files, or sets up a local or test environment.
-3. Understand the API: [references/understand.md](references/understand.md).
-4. Decide with the signal table in [references/patterns.md](references/patterns.md): on a match, follow that row's Open column. For an abstraction the table does not name, apply its "A pattern not listed" section. Otherwise write plain code.
-5. Write per [references/readability.md](references/readability.md) and the matching `references/lang/` file. With no matching file, apply the same rules and the project's conventions, prefer the language's and framework's own constructs over a hand-built pattern, and verify each construct in its documentation.
-6. Test per [references/tests.md](references/tests.md). If a test fails, return to step 3.
-7. Update the map for a new or removed module, dependency between modules, extension point, shared helper or pattern.
+### In every scope
 
-## Which file to open when
+- Reuse project code first, then the standard library, then installed dependencies. Before adding a dependency, check its operational impact and follow the proposal rules in [references/technology.md](references/technology.md).
+- Before writing code that relies on an unverified API or framework behavior, check the installed version's source or documentation. Existing project code verifies only the exact calls it shows. If verification fails, hold back only the dependent code and report what you could not verify. Never guess.
+- On failure, read the full error and check the source or docs before trying a fix.
+- After code or configuration changes, run the build and tests covering the change before reporting. Validate changed configuration with the relevant tools. Run project commands from the project root. If blocked, say what you checked instead. Claim only what you ran.
+
+## Which reference to open
+
+Read skill files by path. Scan headings first, then read only the relevant sections. Always include applicable correctness and security rules. Follow required steps within those sections. Lists in this skill are examples, not limits; the scope rules and required sections are not. For unlisted cases, apply the criteria behind the examples and state the choice and its signal in the final message.
 
 | Situation | Open |
 |---|---|
-| Using any library or API, or something fails | [references/understand.md](references/understand.md) |
-| Mapping, or sent here by step 1 or 7 | [references/map.md](references/map.md) |
 | Writing or reviewing code | [references/readability.md](references/readability.md) |
-| Writing or reviewing tests | [references/tests.md](references/tests.md) |
-| Refactor or scan | [references/refactor.md](references/refactor.md) |
-| Deciding whether to abstract or apply a pattern: a second implementation, repeated type checks, a shared skeleton, two reasons to change, a hard-wired external service, many optional parameters, runtime type choice, wrapped behavior, piecemeal subsystem calls, one event fanning out, combined query filters, or another signal like these | [references/patterns.md](references/patterns.md), its index |
-| The task stores or moves data, defers or retries work, needs speed, search or files, sets up a local or test environment, or adds a dependency or service | [references/technology.md](references/technology.md) |
-| Transactions, calls to other services, logging failures, or who may change what | [references/backend.md](references/backend.md) |
-| Working in Kotlin | [references/lang/kotlin.md](references/lang/kotlin.md) |
-| Working in Java | [references/lang/java.md](references/lang/java.md) |
-| Working with Spring Boot | [references/lang/spring-boot.md](references/lang/spring-boot.md) |
-| A language or framework with no file here | No file; apply step 5 |
+| Writing, reviewing or running tests | [references/tests.md](references/tests.md) |
+| Checking an API or investigating a failure | [references/understand.md](references/understand.md) |
+| Considering an abstraction or pattern, or seeing a signal such as a second implementation, repeated type checks, a shared skeleton, two reasons to change, a hard-wired external service, many optional parameters, runtime type choice, wrapped behavior, piecemeal subsystem calls, one event fanning out or combined query filters | [references/patterns.md](references/patterns.md) signal table. Follow the matching row's Open column or use "A pattern not listed". |
+| Storing or moving data, deferring or retrying work, performance, search, files, local or test environments, dependencies or services | [references/technology.md](references/technology.md) |
+| Transactions, calls to other services, logging failures or access rules | [references/backend.md](references/backend.md) |
+| Kotlin | [references/lang/kotlin.md](references/lang/kotlin.md) |
+| Java | [references/lang/java.md](references/lang/java.md) |
+| Spring Boot | [references/lang/spring-boot.md](references/lang/spring-boot.md) |
+
+For other languages and frameworks, follow the same rules and project conventions. Prefer native constructs over hand-built patterns and verify them in the documentation.

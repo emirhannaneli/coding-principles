@@ -20,6 +20,8 @@ jobs:
         run: bash scripts/check.sh --complete
       - name: Check self-test
         run: bash scripts/check.test.sh
+      - name: Benchmark report tests
+        run: python3 -B -m unittest discover -s benchmark -p test_report.py
       - name: Skills CLI discovers the skill
         run: |
           out=$(NO_COLOR=1 npx -y skills@1 add . --list)

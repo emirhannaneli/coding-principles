@@ -6,8 +6,9 @@ An agent skill for Claude Code, Codex, Antigravity and other agents that steers 
 
 These are the instructions the skill gives the agent. No hook or check enforces them.
 
-- Builds a project map at `docs/architecture/MAP.md` when one is missing (layers, extension points, patterns in use, shared helpers, house style), including a Mermaid diagram of layers and dependency direction (GitHub and most IDEs render it), and updates it when a change adds to them.
-- Searches the map, codebase, standard library and installed dependencies for existing code before writing new code.
+- Chooses scope by risk. Light fixes start with the relevant code and tests. Standard features include the module, callers and helpers. Deep changes trace dependencies and test failure paths and boundaries. Even a one-line authorization change is Deep.
+- Builds `docs/architecture/MAP.md` on request or for Deep structural changes in an existing project. Keeps it current as the structure changes. Reviews leave files untouched.
+- Widens the search when local results are empty or several modules are involved. Checks project code, the standard library and installed dependencies before writing new code.
 - Checks a library or API against the installed version's source or official documentation before using it; when it cannot, it holds back only the unverified call, says what it could not verify and asks only what no source could answer.
 - Decides on a design pattern from a table of common signals, which are examples; for a signal the table does not name it asks for a concrete signal, a when-not and the cost, prefers what the language or framework already offers, and keeps plain code when there is no signal.
 - Writes code and tests that read top to bottom, using the language's and framework's own constructs before hand-built patterns (dedicated references for Kotlin, Java and Spring Boot; other languages follow the same rules and the project's conventions).

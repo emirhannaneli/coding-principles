@@ -32,7 +32,9 @@ Licence, pricing, versions and whether a product is still maintained change over
 
 ## How to propose
 
-Before adding infrastructure or a service, do not add it. If the user has already approved this specific addition, proceed. Otherwise write a short proposal and wait for approval:
+Check whether a dependency adds a process, external account, credential, data destination, recurring cost or deployment requirement. Treat any such obligation as operational weight.
+
+For new infrastructure, a service or a library with operational weight, proceed if the user has already approved that specific addition. Otherwise write a short proposal and wait for approval:
 
 - The need, in one sentence.
 - What the project already has that you considered.
@@ -52,9 +54,11 @@ For a performance-driven addition, establish the bottleneck and a baseline first
 
 Use them where there is a real external dependency.
 
-- Local development: a compose file that starts the dependencies the app needs, when it needs any.
-- Tests: run against a real dependency through disposable containers with fresh storage that is cleaned up, not a shared instance.
-- Not for an app whose dependencies are in-memory or embedded.
-- An image for the app itself only when deployment asks for it.
+- For local development, use Compose to start the dependencies the app needs. For each service that stores developer data, mount a named volume at its data directory so the data survives container recreation.
+- For tests, run the real dependency in a disposable container with fresh, isolated storage. Clean it up after the run. Never reuse the developer volume.
+- Skip containers when all dependencies are in-memory or embedded.
+- Build an image for the app itself only when deployment asks for it.
 
-Whenever you write one: pinned image versions (never `latest`); authentication left on; a health check; publish only needed host ports, on loopback by default; run as a non-root user with a read-only root filesystem, explicit writable paths, and resource limits where supported; keep real secrets out of committed files, exclude local secret files from git and image builds, and inject deployed secrets per service; for retained data, use named volumes and state how it is backed up and restored.
+Keep the root filesystem read-only where supported. Make writable paths explicit. Use named volumes for retained data and state how to back it up and restore it. Reserve `tmpfs` for temporary files or disposable test data.
+
+Pin image versions (never `latest`). Keep authentication on. Add a health check. Publish only needed host ports, on loopback by default. Run as a non-root user and set resource limits where supported. Keep real secrets out of committed files, exclude local secret files from git and image builds, and inject deployed secrets per service.
