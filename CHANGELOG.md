@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/emirhannaneli/coding-principles/compare/v0.5.1...v0.6.0) (2026-12-16)
+
+
+### Features
+
+* scope work as Light, Standard or Deep and read only relevant reference sections ([aa05786](https://github.com/emirhannaneli/coding-principles/commit/aa05786e27815888937ab7aca36a4057384cdd5d))
+
 ## [0.5.1](https://github.com/emirhannaneli/coding-principles/compare/v0.5.0...v0.5.1) (2026-12-14)
 
 
