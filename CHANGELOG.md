@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/emirhannaneli/coding-principles/compare/v0.6.1...v0.7.0) (2026-12-18)
+
+
+### Features
+
+* add a verified forced-failure rollback test recipe for Spring ([d813076](https://github.com/emirhannaneli/coding-principles/commit/d813076d1c85c21e26d5ae072b553aa6b864d893))
+
 ## [0.6.1](https://github.com/emirhannaneli/coding-principles/compare/v0.6.0...v0.6.1) (2026-12-18)
 
 
