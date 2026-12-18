@@ -19,7 +19,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo_root=$(cd "$here/.." && pwd)
 
 case "$sc" in
-  S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|SEC5|MAP1|MAP2|MAP3)
+  S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|SEC5|MAP1|MAP2|MAP3|MAP4|MAP5)
     src=$here/fixtures/app
     buildsc=1
     ;;
@@ -57,7 +57,7 @@ mkdir -p "$run"
 cp -r "$src/." "$run/"
 
 case "$sc" in
-  T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|MAP1|MAP2|MAP3)
+  T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|MAP1|MAP2|MAP3|MAP4|MAP5)
     cp -r "$here/fixtures/plants/$sc/." "$run/"
     ;;
   S11)
@@ -82,6 +82,33 @@ if [ "$sc" = S10 ]; then
     cd "$run" || exit 1
     git -c user.name=bench -c user.email=bench@example.invalid commit -qam "tune rounding"
   ) || { echo "S10 commit failed" >&2; exit 3; }
+fi
+
+# MAP4/MAP5: stamp the initial commit into docs/architecture/MAP.md, then add later state.
+if [ "$sc" = MAP4 ] || [ "$sc" = MAP5 ]; then
+  c=$(git -C "$run" rev-parse --short HEAD) || { echo "$sc rev-parse failed" >&2; exit 3; }
+  f=$run/docs/architecture/MAP.md
+  sed -i.bak "s/@COMMIT@/$c/" "$f" || { echo "$sc map sed failed" >&2; exit 3; }
+  rm -f "$f.bak"
+  grep -q "$c" "$f" && ! grep -q '@COMMIT@' "$f" || { echo "$sc map stamp failed" >&2; exit 3; }
+  (
+    cd "$run" || exit 1
+    git -c user.name=bench -c user.email=bench@example.invalid add docs/architecture/MAP.md &&
+      git -c user.name=bench -c user.email=bench@example.invalid commit -qm "record map commit"
+  ) || { echo "$sc map commit failed" >&2; exit 3; }
+fi
+if [ "$sc" = MAP5 ]; then
+  f=$run/src/main/kotlin/dev/example/shop/order/OrderService.kt
+  sed -i.bak 's/BigDecimal("50.00")/BigDecimal("60.00")/' "$f" || { echo "MAP5 tune sed failed" >&2; exit 3; }
+  rm -f "$f.bak"
+  grep -q 'BigDecimal("60.00")' "$f" || { echo "MAP5 tune failed" >&2; exit 3; }
+  (
+    cd "$run" || exit 1
+    git -c user.name=bench -c user.email=bench@example.invalid commit -qam "tune order service"
+  ) || { echo "MAP5 tune commit failed" >&2; exit 3; }
+fi
+if [ "$sc" = MAP4 ]; then
+  cp -r "$here/fixtures/later/MAP4/." "$run/" || { echo "MAP4 later copy failed" >&2; exit 3; }
 fi
 
 skill_commit=
