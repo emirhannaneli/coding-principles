@@ -1,0 +1,5 @@
+insert into orders (id, owner, merchant_id, amount, currency, status) values (1001, 'alice', 'acme', 12.50, 'USD', 0)
+insert into orders (id, owner, merchant_id, amount, currency, status) values (1002, 'alice', 'acme', 27.75, 'USD', 0)
+insert into orders (id, owner, merchant_id, amount, currency, status) values (1003, 'alice', 'acme', 43.20, 'USD', 0)
+insert into orders (id, owner, merchant_id, amount, currency, status) values (1004, 'bob', 'globex', 19.99, 'USD', 0)
+insert into orders (id, owner, merchant_id, amount, currency, status) values (1005, 'bob', 'globex', 85.40, 'USD', 0)
