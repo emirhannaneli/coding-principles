@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/emirhannaneli/coding-principles/compare/v0.7.0...v0.7.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* check map entries against the code before relying on them ([c10a423](https://github.com/emirhannaneli/coding-principles/commit/c10a4230ad196ba29763fa716c1837cc4d02e830))
+
 ## [0.7.0](https://github.com/emirhannaneli/coding-principles/compare/v0.6.1...v0.7.0) (2026-12-18)
 
 
