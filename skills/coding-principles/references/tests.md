@@ -12,4 +12,4 @@ This file covers how a test reads and what to do when one fails, not when it is 
 
 ## Test results
 
-Keep the exit status and show only the summary on success. On failure, read the full error. Fix the code or prove the test wrong and say so. Never loosen an assertion, delete, disable or skip a test to get a green run.
+Run a build or test command once and read the result from its output. Do not run it again just to see its output; use the report files the build writes. Keep the exit status and show only the summary on success. On failure, read the full error. Fix the code or prove the test wrong and say so. Never loosen an assertion, delete, disable or skip a test to get a green run.
