@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/emirhannaneli/coding-principles/compare/v0.6.0...v0.6.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* run build and test commands once and read the result from their output ([20de30f](https://github.com/emirhannaneli/coding-principles/commit/20de30f347d4c8b36ea06670ef557749fac84a19))
+
 ## [0.6.0](https://github.com/emirhannaneli/coding-principles/compare/v0.5.1...v0.6.0) (2026-12-16)
 
 
