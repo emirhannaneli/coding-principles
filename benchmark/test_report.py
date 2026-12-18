@@ -36,6 +36,21 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(row["rep"], "1-retry")
         self.assertEqual(row["status"], "ok")
 
+    def test_claude_skill_loaded_only_by_skill_tool_or_skill_path(self):
+        init = {"type": "system", "subtype": "init", "model": "sonnet"}
+        done = {"type": "result", "subtype": "success", "num_turns": 1, "usage": {}}
+
+        def call(name, **tool_input):
+            return {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "id": "t", "name": name, "input": tool_input}]}}
+
+        # A working-copy path that merely contains the project name is not a skill load.
+        trial = call("Bash", command="cd /work/coding-principles-trials/run && ls")
+        self.assertFalse(self.row(init, trial, done)["skill_loaded"])
+        self.assertTrue(self.row(init, call("Skill", skill="coding-principles"), done)["skill_loaded"])
+        read = call("Read", file_path="/w/.claude/skills/coding-principles/SKILL.md")
+        self.assertTrue(self.row(init, read, done)["skill_loaded"])
+
     def test_codex_uses_only_complete_counters(self):
         event = {"type": "turn.completed", "usage": {"input_tokens": 3, "cached_input_tokens": 1}}
         row = self.row(event, {"type": "turn.completed", "usage": {"input_tokens": 4}})

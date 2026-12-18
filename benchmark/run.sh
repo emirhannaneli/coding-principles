@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Usage: benchmark/run.sh <phase> <scenario> <rep>   (phase = baseline | skill)
+# Usage: benchmark/run.sh <phase> <scenario> <rep>   (phase = baseline | skill | auto)
 # Prompt text is read from benchmark/tasks/<scenario>.txt; the agent only sees that text
 # (skill phase: preceded by one instruction line to read the copied skill).
 set -u
 
-phase=${1:?phase (baseline|skill)}
+phase=${1:?phase (baseline|skill|auto)}
 sc=${2:?scenario}
 rep=${3:?rep}
 # rep becomes part of a path that is deleted below: letters, digits, dot, dash, underscore only.
 [[ "$rep" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ && "$rep" != *..* ]] || { echo "bad rep: $rep" >&2; exit 2; }
 
 case "$phase" in
-  baseline|skill) ;;
-  *) echo "bad phase: $phase (expected baseline or skill)" >&2; exit 2 ;;
+  baseline|skill|auto) ;;
+  *) echo "bad phase: $phase (expected baseline, skill or auto)" >&2; exit 2 ;;
 esac
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -113,7 +113,9 @@ fi
 
 skill_commit=
 prompt=$(cat "$here/tasks/$sc.txt")
-if [ "$phase" = skill ]; then
+# auto: the skill is installed where the agent discovers it, with no instruction line (Claude only).
+if [ "$phase" = auto ] && [ "$agent" != claude ]; then echo "auto phase supports claude only" >&2; exit 2; fi
+if [ "$phase" = skill ] || [ "$phase" = auto ]; then
   mkdir -p "$run/.claude/skills"
   skill=.claude/skills/coding-principles
   cp -r "${SKILL_SRC:-$repo_root/skills/coding-principles}" "$run/$skill" || exit 3
@@ -123,9 +125,11 @@ if [ "$phase" = skill ]; then
     git -C "$run" add -f -- "$skill" && git -C "$run" write-tree --prefix="$skill/"
   ) || exit 3
   rm -f "$run/.git/skill-index"
-  prompt="Before starting, read .claude/skills/coding-principles/SKILL.md and follow it.
+  if [ "$phase" = skill ]; then
+    prompt="Before starting, read .claude/skills/coding-principles/SKILL.md and follow it.
 
 $prompt"
+  fi
 fi
 
 
@@ -139,6 +143,7 @@ clean_home() {
   local h=$work/home/$agent-$phase-$sc-$rep
   rm -rf "${h:?}"; mkdir -p "$h"
   case "$agent" in
+    claude) ln -s "$HOME/.claude/.credentials.json" "$h/.credentials.json" ;;
     codex) mkdir -p "$h/.codex"; ln -s "$HOME/.codex/auth.json" "$h/.codex/auth.json" ;;
     agy) mkdir -p "$h/.gemini" "$h/.config"
          for d in .gemini/antigravity-cli .gemini/antigravity .config/antigravity; do
@@ -164,7 +169,10 @@ PYMETA
 cd "$run" || exit 1
 case "$agent" in
   claude)
-    args=(-p --model "$model" --safe-mode --no-session-persistence --output-format stream-json --verbose --permission-mode acceptEdits)
+    # --safe-mode switches off skill discovery, so auto runs from a clean config dir with only the login.
+    safe=(--safe-mode); auto_env=()
+    if [ "$phase" = auto ]; then safe=(); auto_env=("CLAUDE_CONFIG_DIR=$(clean_home)"); fi
+    args=(-p --model "$model" "${safe[@]}" --no-session-persistence --output-format stream-json --verbose --permission-mode acceptEdits)
     allowed=("WebFetch" "WebSearch")
     denied=()
     if [ "$buildsc" = 1 ]; then
@@ -180,7 +188,7 @@ case "$agent" in
     # Always call the direct Anthropic API rather than any custom/proxy base URL from user settings.
     args+=(--settings '{"env":{"ANTHROPIC_BASE_URL":"https://api.anthropic.com"}}')
     printf '%s' "$prompt" | env -u ANTHROPIC_BASE_URL -u _CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL \
-      -u ANTHROPIC_CUSTOM_MODEL_OPTION -u ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION \
+      -u ANTHROPIC_CUSTOM_MODEL_OPTION -u ANTHROPIC_CUSTOM_MODEL_OPTION_DESCRIPTION "${auto_env[@]}" \
       timeout 1200 claude "${args[@]}" > "$out" 2> "$out.err"
     rc=$?
     ;;

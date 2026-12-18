@@ -11,12 +11,13 @@ import sys
 COLUMNS = (
     "scenario rep phase agent agent_version model skill_commit status exit_code "
     "duration_ms turns input_tokens output_tokens cache_read_tokens cache_write_tokens "
-    "changed_files test_result malformed_lines stderr_bytes transcript effort"
+    "changed_files test_result malformed_lines stderr_bytes transcript effort skill_loaded"
 ).split()
 
 
 METADATA = set(COLUMNS) - {
-    "scenario", "rep", "phase", "status", "exit_code", "malformed_lines", "stderr_bytes", "transcript"
+    "scenario", "rep", "phase", "status", "exit_code", "malformed_lines", "stderr_bytes", "transcript",
+    "skill_loaded",
 }
 
 
@@ -77,6 +78,7 @@ def metrics(path):
     totals = {}
     terminal = None
     builds = []
+    loaded = False
     if not path.exists():
         return data, terminal
     with path.open(errors="replace") as stream:
@@ -91,6 +93,11 @@ def metrics(path):
             kind = event.get("type")
             if kind == "assistant" and isinstance(event.get("message"), dict):
                 for block in event["message"].get("content") or []:
+                    if isinstance(block, dict) and block.get("type") == "tool_use":
+                        text = json.dumps(block.get("input"))
+                        if "skills/coding-principles" in text or (
+                                block.get("name") == "Skill" and "coding-principles" in text):
+                            loaded = True
                     command = block.get("input", {}).get("command") if isinstance(block, dict) else None
                     if (isinstance(command, str) and block.get("type") == "tool_use"
                             and BUILD_COMMAND.search(command)):
@@ -136,6 +143,8 @@ def metrics(path):
                                 output_tokens=totals["output_tokens"],
                                 cache_read_tokens=totals["cached_input_tokens"])
                     terminal = "ok"
+    if data.get("agent") == "claude":
+        data["skill_loaded"] = loaded
     return data, terminal
 
 
@@ -188,6 +197,8 @@ def main():
     parser.add_argument("--rep", help="Only include this exact repetition label")
     parser.add_argument("--agents", nargs="+", choices=["claude", "codex", "agy"])
     parser.add_argument("--scenarios", nargs="+", help="Expected scenarios for both phases")
+    parser.add_argument("--phases", nargs="+", choices=["baseline", "skill", "auto"],
+                        default=["baseline", "skill"], help="Expected phases (default: baseline skill)")
     parser.add_argument("--check", action="store_true", help="Fail on non-ok or malformed runs")
     args = parser.parse_args()
     work = args.work
@@ -203,7 +214,7 @@ def main():
             parser.error(f"Missing results directory: {root}")
         paths = {
             root / agent / phase / f"{sc}-{args.rep}.jsonl"
-            for agent in args.agents for phase in ("baseline", "skill") for sc in args.scenarios
+            for agent in args.agents for phase in args.phases for sc in args.scenarios
         }
     else:
         paths = set(root.rglob("*.jsonl"))

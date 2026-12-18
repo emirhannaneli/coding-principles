@@ -1,6 +1,6 @@
 ---
 name: coding-principles
-description: Use when writing code in any language, adding a feature or endpoint, refactoring, reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java and Spring Boot have dedicated references; any other language, framework or technology follows the same rules.
+description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java and Spring Boot have dedicated references; any other language, framework or technology follows the same rules.
 metadata:
   version: "0.7.1" # x-release-please-version
 ---
