@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/emirhannaneli/coding-principles/compare/v0.7.1...v0.7.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* describe when to load by what a change alters, so build fixes and access rules load ([ad54cfc](https://github.com/emirhannaneli/coding-principles/commit/ad54cfcc93a048f4eec3f76de53967c422c6c832))
+
 ## [0.7.1](https://github.com/emirhannaneli/coding-principles/compare/v0.7.0...v0.7.1) (2026-12-18)
 
 
