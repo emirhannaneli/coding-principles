@@ -1,0 +1,1 @@
+Record an audit entry whenever an order is created or a payment is taken.

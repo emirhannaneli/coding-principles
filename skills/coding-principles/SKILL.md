@@ -30,7 +30,7 @@ Widen the search if a local search finds nothing or multiple modules are involve
 
 - For reviews and design advice at any scope, create or edit no files, including the map. Report missing tests.
 - For a refactor or scan, start with [references/refactor.md](references/refactor.md). On the report branch, change no files before approval.
-- For an explicit map request, follow [references/map.md](references/map.md) and stop. For Standard and Deep work, consult relevant parts of `docs/architecture/MAP.md` if present. Keep it current when you change the structure. Build a missing map only for Deep structural changes to an existing codebase.
+- For an explicit map request, follow [references/map.md](references/map.md) and stop. For Standard and Deep work, consult relevant parts of `docs/architecture/MAP.md` if present, and check each map entry you rely on against the code you read; if they disagree, trust the code and report the mismatch. Keep it current when you change the structure. Build a missing map only for Deep structural changes to an existing codebase.
 
 ### In every scope
 
