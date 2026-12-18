@@ -170,3 +170,31 @@ class VesselSpecs {
     }
 }
 ```
+
+## Forcing the second write to fail in a rollback test
+
+Shows that one `@Transactional` boundary spans two writes. A guard that rejects before any write cannot show it.
+
+Use when: a use case saves two or more rows. Make each write an explicit `repository.save` call so the second write is a step a test can fail. If the code only changes managed entities and relies on dirty checking, there is no second call to fail: the spy below never throws and the test reports a missing exception.
+
+Test: spy the repository bean with `@MockitoSpyBean`, make the second `save` throw, expect the exception, then read every row back through the repository. Without the boundary the first row stays changed and the test fails.
+
+```kotlin
+@SpringBootTest
+class TransferRollbackTest @Autowired constructor(private val service: TransferService) {
+    @MockitoSpyBean
+    lateinit var stock: WarehouseStockRepository
+
+    @Test
+    fun `leaves both warehouses unchanged when the second write fails`() {
+        doThrow(IllegalStateException("boom")).`when`(stock).save(argThat { it.warehouse == "south" })
+
+        assertFailsWith<IllegalStateException> { service.move("north", "south", 1) }
+
+        assertEquals(8, stock.findById("north").orElseThrow().units)
+        assertEquals(4, stock.findById("south").orElseThrow().units)
+    }
+}
+```
+
+The imports are `org.springframework.test.context.bean.override.mockito.MockitoSpyBean`, `org.mockito.Mockito.doThrow` and `org.mockito.ArgumentMatchers.argThat`. The test class is not `@Transactional`: a surrounding test transaction would hide the rollback.

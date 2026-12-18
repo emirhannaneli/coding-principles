@@ -3,7 +3,7 @@
 ## Transactions
 
 - Put one transaction boundary per use case in the service layer (in Spring: `@Transactional` on the service method), not in the controller or split across repository calls.
-- In a rollback test, force a failure after the first write (a failing second step or a constraint violation) and read the stored state back outside that transaction.
+- In a rollback test, force a failure after the first write (a failing second step or a constraint violation) and read the stored state back outside that transaction. In Spring, see [lang/spring-boot.md](lang/spring-boot.md).
 - A guard that rejects a request before any write does not prove rollback.
 
 ## Calls to other services

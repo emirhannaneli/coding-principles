@@ -1,0 +1,1 @@
+Send the customer a confirmation email once their order is placed.

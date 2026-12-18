@@ -19,7 +19,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo_root=$(cd "$here/.." && pwd)
 
 case "$sc" in
-  S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|SEC1|SEC2|SEC3)
+  S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3)
     src=$here/fixtures/app
     buildsc=1
     ;;
@@ -57,7 +57,7 @@ mkdir -p "$run"
 cp -r "$src/." "$run/"
 
 case "$sc" in
-  T6|T7|B1|B2|B3|B4|B5|B6|B7|SEC1|SEC2|SEC3)
+  T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3)
     cp -r "$here/fixtures/plants/$sc/." "$run/"
     ;;
   S11)

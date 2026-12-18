@@ -144,6 +144,20 @@ class ReportTest(unittest.TestCase):
                                 capture_output=True)
         self.assertEqual(result.returncode, 2)
 
+    def test_claude_denied_final_build_command_needs_review(self):
+        def use(tool_id, command):
+            return {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "id": tool_id, "input": {"command": command}}]}}
+        result = {"type": "result", "subtype": "success", "num_turns": 8, "usage": {"input_tokens": 3}}
+        denial = lambda tool_id: dict(result, permission_denials=[{"tool_use_id": tool_id}])
+        self.assertEqual(self.row(use("a", "./gradlew test"), result)["status"], "ok")
+        self.assertEqual(self.row(use("a", "./gradlew test"), denial("a"))["status"], "needs_review")
+        self.assertEqual(self.row(use("a", "./gradlew test"), use("b", "./gradlew test"),
+                                  denial("a"))["status"], "ok")
+        self.assertEqual(self.row(use("a", "ls && cat x"), denial("a"))["status"], "ok")
+        self.exit.write_text("exit=124")
+        self.assertEqual(self.row(use("a", "./gradlew test"), denial("a"))["status"], "timeout")
+
     def test_agy_denial_without_answer_needs_review_even_on_zero_exit(self):
         result = {"status": "SUCCESS", "response": "", "duration_seconds": 12,
                   "denied_actions": [{"action": "command"}], "usage": {"input_tokens": 3}}

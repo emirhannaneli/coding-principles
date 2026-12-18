@@ -51,6 +51,9 @@ def count_paths(run, base, paths):
                                  b".agents/skills/coding-principles/")) for p in paths)
 
 
+BUILD_COMMAND = re.compile(r"gradlew|\bgradle\b|\bmvn\b|\bnpm (?:run )?(?:test|build)\b|\bpytest\b|\bgo (?:test|build)\b|\bcargo (?:test|build)\b")
+
+
 def agy_result(result, data):
     # A result is cumulative. Step updates and previous results must not be added.
     usage = result.get("usage")
@@ -73,6 +76,7 @@ def metrics(path):
     turns = 0
     totals = {}
     terminal = None
+    builds = []
     if not path.exists():
         return data, terminal
     with path.open(errors="replace") as stream:
@@ -85,6 +89,12 @@ def metrics(path):
                 data["malformed_lines"] += 1
                 continue
             kind = event.get("type")
+            if kind == "assistant" and isinstance(event.get("message"), dict):
+                for block in event["message"].get("content") or []:
+                    command = block.get("input", {}).get("command") if isinstance(block, dict) else None
+                    if (isinstance(command, str) and block.get("type") == "tool_use"
+                            and BUILD_COMMAND.search(command)):
+                        builds.append(block.get("id"))
             if event.get("event") == "init" and isinstance(event.get("init"), dict):
                 data.update(agent="agy", model=event["init"].get("model"))
             elif event.get("event") == "result" and isinstance(event.get("result"), dict):
@@ -102,6 +112,11 @@ def metrics(path):
                             cache_read_tokens=usage.get("cache_read_input_tokens"),
                             cache_write_tokens=usage.get("cache_creation_input_tokens"))
                 terminal = "failed" if event.get("is_error") or event["subtype"] != "success" else "ok"
+                # If the last build or test command was denied, nothing proves the final state.
+                denied = {d.get("tool_use_id") for d in event.get("permission_denials") or []
+                          if isinstance(d, dict)}
+                if terminal == "ok" and builds and builds[-1] in denied:
+                    terminal = "needs_review"
             elif kind in ("thread.started", "turn.started", "turn.completed", "turn.failed"):
                 data["agent"] = "codex"
                 if kind == "turn.started":
