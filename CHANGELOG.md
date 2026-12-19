@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/emirhannaneli/coding-principles/compare/v0.9.0...v0.10.0) (2026-12-19)
+
+
+### Features
+
+* add the architecture-map skill as a slash command for the map and its diagram page ([da5ec0f](https://github.com/emirhannaneli/coding-principles/commit/da5ec0faec696086c911451e71fafebd7d541aeb))
+
 ## [0.9.0](https://github.com/emirhannaneli/coding-principles/compare/v0.8.0...v0.9.0) (2026-12-19)
 
 
