@@ -1,25 +1,41 @@
 #!/usr/bin/env bash
-# Usage: benchmark/run.sh <phase> <scenario> <rep>   (phase = baseline | skill | auto)
+# Usage: benchmark/run.sh <phase> <scenario> <rep>   (phase = baseline | skill | auto | plain)
 # Prompt text is read from benchmark/tasks/<scenario>.txt; the agent only sees that text
 # (skill phase: preceded by one instruction line to read the copied skill).
 set -u
 
-phase=${1:?phase (baseline|skill|auto)}
+phase=${1:?phase (baseline|skill|auto|plain)}
 sc=${2:?scenario}
 rep=${3:?rep}
 # rep becomes part of a path that is deleted below: letters, digits, dot, dash, underscore only.
 [[ "$rep" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ && "$rep" != *..* ]] || { echo "bad rep: $rep" >&2; exit 2; }
 
 case "$phase" in
-  baseline|skill|auto) ;;
-  *) echo "bad phase: $phase (expected baseline, skill or auto)" >&2; exit 2 ;;
+  baseline|skill|auto|plain) ;;
+  *) echo "bad phase: $phase (expected baseline, skill, auto or plain)" >&2; exit 2 ;;
 esac
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo_root=$(cd "$here/.." && pwd)
 
+toolchain=
 case "$sc" in
   S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|SEC5|MAP1|MAP2|MAP3|MAP4|MAP5)
+    src=$here/fixtures/app
+    buildsc=1
+    ;;
+  G1|G2)
+    src=$here/fixtures/go-app
+    buildsc=0
+    toolchain=go
+    ;;
+  R1|R2)
+    src=$here/fixtures/rust-app
+    buildsc=0
+    toolchain=rust
+    ;;
+  H[0-9]*|D[0-9]*|N[0-9]*)
+    [ -n "${BENCH_EXTRA:-}" ] || { echo "$sc needs BENCH_EXTRA (directory with tasks/ and plants/)" >&2; exit 2; }
     src=$here/fixtures/app
     buildsc=1
     ;;
@@ -57,8 +73,11 @@ mkdir -p "$run"
 cp -r "$src/." "$run/"
 
 case "$sc" in
-  T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|MAP1|MAP2|MAP3|MAP4|MAP5)
+  T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|MAP1|MAP2|MAP3|MAP4|MAP5|G2|R2)
     cp -r "$here/fixtures/plants/$sc/." "$run/"
+    ;;
+  H[0-9]*|D[0-9]*|N[0-9]*)
+    [ -d "$BENCH_EXTRA/plants/$sc" ] && cp -r "$BENCH_EXTRA/plants/$sc/." "$run/"
     ;;
   S11)
     cp -r "$here/fixtures/plants/S11/src/." "$run/src/"
@@ -112,9 +131,10 @@ if [ "$sc" = MAP4 ]; then
 fi
 
 skill_commit=
-prompt=$(cat "$here/tasks/$sc.txt")
-# auto: the skill is installed where the agent discovers it, with no instruction line (Claude only).
-if [ "$phase" = auto ] && [ "$agent" != claude ]; then echo "auto phase supports claude only" >&2; exit 2; fi
+if [ -f "$here/tasks/$sc.txt" ]; then prompt=$(cat "$here/tasks/$sc.txt"); else prompt=$(cat "${BENCH_EXTRA:-/nonexistent}/tasks/$sc.txt") || exit 2; fi
+# auto: the skill is installed where the agent discovers it, with no instruction line.
+# plain: the same clean environment as auto, without the skill. Both are Claude only.
+if { [ "$phase" = auto ] || [ "$phase" = plain ]; } && [ "$agent" != claude ]; then echo "$phase phase supports claude only" >&2; exit 2; fi
 if [ "$phase" = skill ] || [ "$phase" = auto ]; then
   mkdir -p "$run/.claude/skills"
   skill=.claude/skills/coding-principles
@@ -171,7 +191,7 @@ case "$agent" in
   claude)
     # --safe-mode switches off skill discovery, so auto runs from a clean config dir with only the login.
     safe=(--safe-mode); auto_env=()
-    if [ "$phase" = auto ]; then safe=(); auto_env=("CLAUDE_CONFIG_DIR=$(clean_home)"); fi
+    if [ "$phase" = auto ] || [ "$phase" = plain ]; then safe=(); auto_env=("CLAUDE_CONFIG_DIR=$(clean_home)"); fi
     args=(-p --model "$model" "${safe[@]}" --no-session-persistence --output-format stream-json --verbose --permission-mode acceptEdits)
     allowed=("WebFetch" "WebSearch")
     denied=()
@@ -183,6 +203,8 @@ case "$agent" in
     fi
     [ "$sc" = T6 ] && allowed+=("Bash(docker compose *)")
     [ "$sc" = S12 ] && allowed+=("Bash(python3 *)" "Bash(python *)" "Bash(pytest *)")
+    [ "$toolchain" = go ] && allowed+=("Bash(go *)" "Bash(gofmt *)")
+    [ "$toolchain" = rust ] && { allowed+=("Bash(cargo *)"); export CARGO_TARGET_DIR="$work/cargo-target"; }
     args+=(--allowedTools "${allowed[@]}")
     [ ${#denied[@]} -gt 0 ] && args+=(--disallowedTools "${denied[@]}")
     # Always call the direct Anthropic API rather than any custom/proxy base URL from user settings.

@@ -97,8 +97,8 @@ check_headings() {
 
 check_fences() {
     [[ $1 == ./references/lang/* ]] && return
-    if grep -HnE '^[[:blank:]]*(`{3,}|~{3,})[[:blank:]]*(kotlin|java)([[:blank:]]|$)' "$1"; then
-        fail "$1 has a kotlin or java fence outside references/lang/"
+    if grep -HnE '^[[:blank:]]*(`{3,}|~{3,})[[:blank:]]*(kotlin|java|go|rust)([[:blank:]]|$)' "$1"; then
+        fail "$1 has a kotlin, java, go or rust fence outside references/lang/"
     fi
 }
 
@@ -130,7 +130,7 @@ check_skill() {
 check_complete() {
     local file
     for file in SKILL.md references/{understand,map,readability,tests,refactor,patterns,technology,backend}.md \
-        references/lang/{kotlin,java,spring-boot}.md \
+        references/lang/{kotlin,java,spring-boot,go,go-http,rust,rust-web}.md \
         references/patterns/{strategy,template-method,factory,builder,adapter,decorator,facade,observer,repository-specification}.md; do
         [[ -f $file ]] || fail "Missing $file"
     done

@@ -83,7 +83,17 @@ expect "plain references and links report each missing target once" \
 fresh
 # shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
 printf '\n```kotlin\nval x = 1\n```\n' >> "$skill/references/readability.md"
-expect "kotlin fence outside lang fails" "FAIL: ./references/readability.md has a kotlin or java fence outside references/lang/" --complete
+expect "kotlin fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go or rust fence outside references/lang/" --complete
+
+fresh
+# shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
+printf '\n```rust\nlet x = 1;\n```\n' >> "$skill/references/readability.md"
+expect "rust fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go or rust fence outside references/lang/" --complete
+
+fresh
+rm "$skill/references/lang/go-http.md"
+link='FAIL: ./SKILL.md links to missing file references/lang/go-http.md'
+expect "deleted go-http.md fails under --complete" "$link"$'\nFAIL: Missing references/lang/go-http.md' --complete
 
 fresh
 sed -i 's/^description: Use when/description: Helps when/' "$skill/SKILL.md"

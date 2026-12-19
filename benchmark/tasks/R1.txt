@@ -1,0 +1,1 @@
+Customers should be able to open one of their orders by its ID.

@@ -1,6 +1,6 @@
 ---
 name: coding-principles
-description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java and Spring Boot have dedicated references; any other language, framework or technology follows the same rules.
+description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java, Go, Rust, Spring Boot and Go and Rust web services have dedicated references; any other language, framework or technology follows the same rules.
 metadata:
   version: "0.7.2" # x-release-please-version
 ---
@@ -37,6 +37,7 @@ Widen the search if a local search finds nothing or multiple modules are involve
 - Reuse project code first, then the standard library, then installed dependencies. Before adding a dependency, check its operational impact and follow the proposal rules in [references/technology.md](references/technology.md).
 - Before writing code that relies on an unverified API or framework behavior, check the installed version's source or documentation. Existing project code verifies only the exact calls it shows. If verification fails, hold back only the dependent code and report what you could not verify. Never guess.
 - On failure, read the full error and check the source or docs before trying a fix.
+- When fixing a defect, search the code for the same faulty condition, computation or check, by what it does and not by name, in other classes and copies. Fix every occurrence and give each a test, or name each one you left and why.
 - After code or configuration changes, run the build and tests covering the change before reporting. Validate changed configuration with the relevant tools. Run project commands from the project root. If blocked, say what you checked instead. Claim only what you ran.
 
 ## Which reference to open
@@ -54,5 +55,9 @@ Read skill files by path. Scan headings first, then read only the relevant secti
 | Kotlin | [references/lang/kotlin.md](references/lang/kotlin.md) |
 | Java | [references/lang/java.md](references/lang/java.md) |
 | Spring Boot | [references/lang/spring-boot.md](references/lang/spring-boot.md) |
+| Go | [references/lang/go.md](references/lang/go.md) |
+| Go HTTP services, including chi, gin, echo and fiber | [references/lang/go-http.md](references/lang/go-http.md) |
+| Rust | [references/lang/rust.md](references/lang/rust.md) |
+| Rust web services, including axum, actix-web and rocket | [references/lang/rust-web.md](references/lang/rust-web.md) |
 
 For other languages and frameworks, follow the same rules and project conventions. Prefer native constructs over hand-built patterns and verify them in the documentation.

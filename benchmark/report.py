@@ -197,7 +197,7 @@ def main():
     parser.add_argument("--rep", help="Only include this exact repetition label")
     parser.add_argument("--agents", nargs="+", choices=["claude", "codex", "agy"])
     parser.add_argument("--scenarios", nargs="+", help="Expected scenarios for both phases")
-    parser.add_argument("--phases", nargs="+", choices=["baseline", "skill", "auto"],
+    parser.add_argument("--phases", nargs="+", choices=["baseline", "skill", "auto", "plain"],
                         default=["baseline", "skill"], help="Expected phases (default: baseline skill)")
     parser.add_argument("--check", action="store_true", help="Fail on non-ok or malformed runs")
     args = parser.parse_args()

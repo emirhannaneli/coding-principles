@@ -11,7 +11,7 @@ These are the instructions the skill gives the agent. No hook or check enforces 
 - Widens the search when local results are empty or several modules are involved. Checks project code, the standard library and installed dependencies before writing new code.
 - Checks a library or API against the installed version's source or official documentation before using it; when it cannot, it holds back only the unverified call, says what it could not verify and asks only what no source could answer.
 - Decides on a design pattern from a table of common signals, which are examples; for a signal the table does not name it asks for a concrete signal, a when-not and the cost, prefers what the language or framework already offers, and keeps plain code when there is no signal.
-- Writes code and tests that read top to bottom, using the language's and framework's own constructs before hand-built patterns (dedicated references for Kotlin, Java and Spring Boot; other languages follow the same rules and the project's conventions).
+- Writes code and tests that read top to bottom, using the language's and framework's own constructs before hand-built patterns (dedicated references for Kotlin, Java, Spring Boot, Go and Rust with their common web frameworks; other languages follow the same rules and the project's conventions).
 - Chooses infrastructure and services by need rather than from a product list: the existing stack first, candidates derived and checked today, a proposal with options and costs before anything is added, measured performance claims, and containers with safe defaults where there is a real external dependency.
 - Covers common backend pitfalls: service-level transaction boundaries with real rollback tests, outbound calls with explicit timeouts, failure paths and tests, structured failure logs without raw payloads, and endpoint-level tests for access and field-update rules.
 - Applies a refactor the request spells out directly; for any other refactor it reports first and waits for approval; both run in small behavior-preserving steps with tests staying green.
@@ -64,6 +64,8 @@ What it costs: the agent with the skill took more turns in 19 of the 21 tasks, f
 
 Loading, in Claude Code only: the skill loaded in 14 of 16 runs of coding requests (Kotlin, Java and Spring 9 of 10, Go 2 of 2, TypeScript 2 of 2, Python 1 of 2) and in 0 of 10 runs of requests that were not about code. This check ran in plan mode with at most three turns, on 8 coding prompts and 5 other prompts, twice each, so each per-language figure rests on two runs of one prompt.
 
+Go and Rust: four small scenarios (an ownership check and a two-write stock move in each language), two runs per arm, scored blind. With and without the skill both passed 35 of 40 checks, so no benefit was measured there; the references are included for the guidance they carry, not for a measured gain.
+
 Limits of this evidence:
 
 - One model, and one or two runs per task per arm, so a single difference can be noise.
@@ -100,7 +102,11 @@ skills/coding-principles/
     └── lang/
         ├── kotlin.md                         # Kotlin 2.4 constructs, when to use and when not
         ├── java.md                           # Java SE 25 records, sealed types and functional interfaces
-        └── spring-boot.md                    # Spring Boot 4.1 wiring, properties, errors and specifications
+        ├── spring-boot.md                    # Spring Boot 4.1 wiring, properties, errors and specifications
+        ├── go.md                             # Go errors, interfaces, context, goroutines and tests
+        ├── go-http.md                        # Go net/http and common routers: handlers, transactions, tests
+        ├── rust.md                           # Rust errors, ownership, traits, async and tests
+        └── rust-web.md                       # Rust axum, actix-web and rocket: state, errors, transactions, tests
 ```
 
 ## Adding a language
