@@ -32,7 +32,22 @@ npx skills add emirhannaneli/coding-principles -g -a claude-code codex antigravi
 npx skills update coding-principles
 ```
 
+The repository holds two skills and the installer offers both: `coding-principles` (the rules) and `architecture-map`, a slash command for the map and its diagram page. Pick one with `--skill <name>`; `architecture-map` reads the map rules and the generator from `coding-principles`, so install both to use it.
+
 Agents that choose skills by description load it when asked to write, refactor or review code in any language, or to answer a design question about it. See Evidence below for how often that held.
+
+## Slash command
+
+`/architecture-map` builds or refreshes `docs/architecture/MAP.md` and regenerates the diagram page `docs/architecture/MAP.html`:
+
+```text
+/architecture-map            # build or refresh the map, then regenerate the page
+/architecture-map check      # report whether the page is stale; change nothing
+/architecture-map open       # refresh if stale, then print the page path
+/architecture-map payments   # refresh with a focus on one area
+```
+
+In a headless Claude Code run on a project without a map, the command built the map and the page in one go; on a page made stale on purpose, `check` reported it and changed nothing. In agents that do not expose skills as slash commands, ask in words (for example, "refresh the architecture map") and the skill description matches.
 
 ## Evidence
 
@@ -80,6 +95,8 @@ Limits of this evidence:
 ## Layout
 
 ```text
+skills/architecture-map/
+└── SKILL.md                                  # /architecture-map: build, refresh or check the map and its page
 skills/coding-principles/
 ├── SKILL.md                                  # Core rules, workflow and reference dispatch list
 ├── scripts/

@@ -66,6 +66,7 @@ Read from the outside in, sampling enough of each group to establish the structu
 - `--check` writes nothing and exits 1 when the page does not match the map. Use it where a stale page should be caught without relying on memory, for example a CI step (`python3 map-diagram.py --check`) or a pre-commit hook that runs the generator and stages `docs/architecture/MAP.html`.
 - Warnings on stderr (a dependency on an unlisted module, or a Mermaid block that disagrees with the list) point at map errors; fix the map, not the page.
 - If Python is not available, say so in the report and leave the page for the next person to generate; never write the HTML by hand.
+- When the `architecture-map` skill is installed, the user can run `/architecture-map` (`refresh`, `check`, `open` or an area to focus on) instead of asking in words.
 
 ## How to keep it current
 

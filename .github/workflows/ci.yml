@@ -29,3 +29,4 @@ jobs:
           out=$(NO_COLOR=1 npx -y skills@1 add . --list)
           echo "$out"
           grep -Eq '^[│[:space:]]*coding-principles[[:space:]]*$' <<< "$out"
+          grep -Eq '^[│[:space:]]*architecture-map[[:space:]]*$' <<< "$out"

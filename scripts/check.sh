@@ -137,6 +137,19 @@ check_complete() {
     done
 }
 
+# The companion skill must stay a well-formed, language-clean entry point that points at files that exist.
+check_companion() {
+    local file=../architecture-map/SKILL.md
+    [[ -f $file ]] || { fail "Missing $file"; return; }
+    head -1 "$file" | grep -qx -- '---' || fail "$file has no frontmatter"
+    grep -qx 'name: architecture-map' "$file" || fail "$file name must be architecture-map"
+    grep -q '^description: Use when' "$file" || fail "$file description must start with Use when"
+    if grep -nP '[çğıöşüÇĞİÖŞÜ]|(?<![\w\x27])(ve|bir|ile|bu|gibi|olarak|veya|ama|sonra|dosya|harita|yoksa|varsa|icin|degil)(?![\w\x27])' "$file"; then
+        fail "$file has Turkish text"
+    fi
+    [[ -f references/map.md && -f scripts/map-diagram.py ]] || fail "$file relies on references/map.md and scripts/map-diagram.py"
+}
+
 check_turkish_characters
 check_turkish_words
 check_trial_names
@@ -147,5 +160,5 @@ for file in ./**/*; do
 done
 check_headings
 [[ -f SKILL.md ]] && check_skill
-[[ ${1:-} == --complete ]] && check_complete
+[[ ${1:-} == --complete ]] && { check_complete; check_companion; }
 exit "$status"

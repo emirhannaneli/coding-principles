@@ -101,6 +101,14 @@ link='FAIL: ./SKILL.md links to missing file references/lang/typescript-web.md'
 expect "deleted typescript-web.md fails under --complete" "$link"$'\nFAIL: Missing references/lang/typescript-web.md' --complete
 
 fresh
+rm "$work/skills/architecture-map/SKILL.md"
+expect "missing companion skill fails under --complete" "FAIL: Missing ../architecture-map/SKILL.md" --complete
+
+fresh
+sed -i 's/^name: architecture-map$/name: other/' "$work/skills/architecture-map/SKILL.md"
+expect "companion with a wrong name fails" "FAIL: ../architecture-map/SKILL.md name must be architecture-map" --complete
+
+fresh
 rm "$skill/references/lang/go-http.md"
 link='FAIL: ./SKILL.md links to missing file references/lang/go-http.md'
 expect "deleted go-http.md fails under --complete" "$link"$'\nFAIL: Missing references/lang/go-http.md' --complete
