@@ -1,6 +1,6 @@
 # coding-principles
 
-An agent skill for Claude Code, Codex, Antigravity and other agents that steers generated code in any language toward being readable, minimal, flexible and modular. It works against both spaghetti (features stuffed into existing files, duplicated code) and patterns added for their own sake: the agent is told to apply a design pattern only when a concrete signal is present in the code, and to write plain code otherwise. Kotlin, Java and Spring Boot have dedicated references. Every table and list in the skill is a set of examples, not a limit: for a pattern, language, framework or technology it does not name, the agent is told to derive the choice by the same criteria (concrete signal, when not to use it, cost, whether the project or framework already provides it) and to verify it in documentation.
+An agent skill for Claude Code, Codex, Antigravity and other agents that steers generated code in any language toward being readable, minimal, flexible and modular. It works against both spaghetti (features stuffed into existing files, duplicated code) and patterns added for their own sake: the agent is told to apply a design pattern only when a concrete signal is present in the code, and to write plain code otherwise. Kotlin, Java, Go, Rust, Python, TypeScript, Spring Boot and the common web frameworks of those languages have dedicated references. Every table and list in the skill is a set of examples, not a limit: for a pattern, language, framework or technology it does not name, the agent is told to derive the choice by the same criteria (concrete signal, when not to use it, cost, whether the project or framework already provides it) and to verify it in documentation.
 
 ## What it does
 
@@ -83,14 +83,23 @@ Go, Rust, Python and TypeScript: four small scenarios per pair of languages (an 
 
 Map diagram page: in a scenario where the repository already had a generated page and the task added a module, the agent regenerated the page in 3 of 3 runs with the skill (each page matched the map under `--check`) and in 0 of 3 runs without it, where the page was left out of date. The scenario was written together with the generator, and the scorer could see from the diff which arm a run belonged to, so treat the margin as an indication of the rule working, not as an independent measurement.
 
+Held-out set (1.0.0): eight tasks on a Kotlin and Spring sample app that were written after the skill's rules were fixed and never used while developing it (a rename, a missing access check, a repeated defect, a transaction and similar), three runs per task per arm, 24 runs per arm, scored blind by an AI agent from a shuffled pack with no arm names. It was measured on skill 0.7.2 and used once; later versions (Go, Rust, Python and TypeScript references, the comments guide, the rule to fix a defect everywhere, the diagram page) were not re-measured on it, because a set shown to the developer is no longer held out.
+
+| Agent | Without the skill | With the skill |
+|---|---|---|
+| Claude Sonnet, skill found by the agent | 104/138 (75%) | 117/138 (85%) |
+| Codex (gpt-6.3-astra), told to read the skill first | 103/138 (75%) | 109/138 (79%) |
+
+The Claude figure includes runs where the agent chose to load the skill (21 of 24) and took typically 15 turns against 9. The Codex gain is 6 items of 138, 5 of them in two of the eight tasks, which three runs and one scorer cannot tell from noise; it also read about twice the input tokens. Codex does not discover skills on its own, so the two columns are not the same experiment.
+
 Limits of this evidence:
 
-- One model, and one or two runs per task per arm, so a single difference can be noise.
-- Scoring was done by an AI agent using scripted checks and its own build runs. It was not blind to which arm it was scoring.
+- Mostly one model (Sonnet for Claude, one Codex model), and one to three runs per task per arm, so a single difference can be noise.
+- Scoring was done by an AI agent. In the held-out set it was blind to the arm; in earlier rounds it used scripted checks and its own build runs and was not blind.
 - Parts of the skill were revised after earlier rounds on some of the same tasks, so those results are not out-of-sample.
 - The tasks, fixtures, harness and result table for the bundled-fixture scenarios are in [benchmark/](benchmark/README.md). The scoring checklists are not published, so the tasks stay usable as a test; the scenarios run on an external library are not published either.
 - The rule for deriving a pattern the skill does not list was barely exercised: in the tasks meant to test it, the agent opened the pattern guide in one run of four.
-- Codex, Antigravity and other agents were checked for installation only.
+- Codex was measured only on the held-out set; Antigravity and other agents were checked for installation only.
 
 ## Layout
 
