@@ -134,3 +134,26 @@ func TestIsExpired(t *testing.T) {
 ```
 
 Format with `gofmt`, run `go vet ./...`, run `go test -race ./...` to catch data races, and run a static analyzer such as `staticcheck` (or an aggregator like `golangci-lint`, chosen by the project's existing CI setup; other linters follow the same gate).
+
+## Comments and doc comments
+
+Write doc comments as contiguous `//` lines placed immediately above exported declarations with no blank line between comment and symbol. Start the first sentence with the exact symbol name ("Name does ..."), because `go doc` and `pkg.go.dev` extract that sentence as the summary. Separate paragraphs with an empty `//` line, indent code examples with a tab, and document concurrency safety, context cancellation, and sentinel errors callers check with `errors.Is`. Add one package comment per package.
+
+```go
+package pricing
+
+import "errors"
+
+// ErrInvalidPercent reports a discount outside the 0..100 range.
+var ErrInvalidPercent = errors.New("percent must be between 0 and 100")
+
+// ApplyDiscount returns amountCents reduced by percent, rounded half-up.
+// It returns ErrInvalidPercent when percent is outside 0..100.
+func ApplyDiscount(amountCents int64, percent int) (int64, error) {
+	if percent < 0 || percent > 100 {
+		return 0, ErrInvalidPercent
+	}
+	// Integer arithmetic avoids float drift on exact half-cent boundaries.
+	return (amountCents*int64(100-percent) + 50) / 100, nil
+}
+```

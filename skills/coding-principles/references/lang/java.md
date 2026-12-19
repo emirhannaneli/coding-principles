@@ -75,3 +75,27 @@ abstract class Chime {
     void prepare() {}
 }
 ```
+
+## Comments and doc comments
+
+Write Javadoc (`/** ... */`) on public classes, methods, and constants (or Markdown `///` doc comments in Java 23+ when the repository adopts them; match existing files). End the first sentence with a period because Javadoc copies it verbatim into summary tables. Wrap inline literals in `{@code ...}`, reference types or members with `{@link ...}`, document units and bounds in `@param`, describe results in `@return`, and list checked or notable unchecked exceptions with `@throws`.
+
+```java
+final class Pricing {
+    /**
+     * Returns {@code amountCents} reduced by {@code percent}, rounded half-up.
+     *
+     * @param amountCents non-negative base amount in minor currency units
+     * @param percent whole-number discount from {@code 0} to {@code 100} inclusive
+     * @return net amount in cents
+     * @throws IllegalArgumentException if {@code amountCents} is negative or {@code percent} is out of range
+     */
+    static long applyDiscount(long amountCents, int percent) {
+        if (amountCents < 0 || percent < 0 || percent > 100) {
+            throw new IllegalArgumentException("invalid discount inputs");
+        }
+        // Integer arithmetic avoids float drift on exact half-cent boundaries.
+        return (amountCents * (100 - percent) + 50) / 100;
+    }
+}
+```

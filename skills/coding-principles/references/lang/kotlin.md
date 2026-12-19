@@ -102,3 +102,22 @@ Not when: nesting them, chaining several, or using one only to look idiomatic. T
 ```kotlin
 fun label(name: String?): String? = name?.takeIf { it.isNotBlank() }?.let { "Pier $it" }
 ```
+
+## Comments and doc comments
+
+Use KDoc (`/** ... */`) with Markdown formatting and `[Symbol]` reference links on public declarations. Write a clear first sentence stating the outcome or contract without repeating the function signature. Include `@param`, `@return`, `@throws`, or `@property` only when they add units, bounds, or failure conditions that names and types do not already convey; omit trivial tags that merely echo parameter names or restate the summary sentence.
+
+```kotlin
+/**
+ * Returns [amountCents] reduced by [percent], rounded half-up to the nearest cent.
+ *
+ * @param amountCents non-negative base amount in minor currency units.
+ * @param percent whole-number discount in `0..100`.
+ * @throws IllegalArgumentException when inputs are out of range.
+ */
+fun applyDiscount(amountCents: Long, percent: Int): Long {
+    require(amountCents >= 0 && percent in 0..100) { "invalid discount inputs" }
+    // Integer arithmetic avoids float drift on exact half-cent boundaries.
+    return (amountCents * (100 - percent) + 50) / 100
+}
+```

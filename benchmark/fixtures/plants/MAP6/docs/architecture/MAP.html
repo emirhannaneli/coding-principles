@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="map-sha256" content="5a675483e8387ebfd465c2c2af74ebe6c03c9c71ba920cf034dc39186ebd06a3">
+<title>Architecture Map</title>
+<style>
+:root{--bg:#f8fafc;--surface:#fff;--alt:#f1f5f9;--text:#0f172a;--muted:#475569;--border:#cbd5e1;--nfill:#fff;--nstroke:#334155;--edge:#64748b;--accent:#2563eb;--out:#0f766e;--in:#7c3aed;--cycle:#b45309;--cbg:#fef3c7;--ebg:#f8fafc}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1120;--surface:#111827;--alt:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155;--nfill:#1e293b;--nstroke:#94a3b8;--edge:#64748b;--accent:#60a5fa;--out:#2dd4bf;--in:#c084fc;--cycle:#fbbf24;--cbg:#451a03;--ebg:#0f172a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1440px;margin:0 auto;padding:20px 24px 40px}
+header{margin-bottom:18px;border-bottom:1px solid var(--border);padding-bottom:14px}
+.head-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:1.55rem}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:2px 10px;border-radius:999px;background:var(--alt);border:1px solid var(--border);font-size:12px;font-weight:600}
+.pill-ext{border-style:dashed}.pill-cycle{border-color:var(--cycle);color:var(--cycle);background:var(--cbg)}
+.gen-line{margin:8px 0 0;color:var(--muted);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;margin-bottom:22px}
+@media (max-width:960px){.workspace{grid-template-columns:1fr}}
+.diagram-card,.inspector,.card{background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.search-box{display:flex;align-items:center;gap:8px;flex:1;min-width:200px}
+.search-box input{width:100%;max-width:300px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit}
+.search-count{font-size:12px;color:var(--muted);white-space:nowrap}.zoom-controls{display:flex;gap:6px;align-items:center}
+button{padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--alt);color:var(--text);font:600 12px/1.2 inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.canvas-shell{position:relative;overflow:auto;height:clamp(320px,58vh,640px);background:var(--bg);cursor:grab;user-select:none}
+.canvas-shell.dragging{cursor:grabbing}.canvas-shell svg{display:block;width:100%;height:100%}
+.empty-diagram{padding:48px 24px;text-align:center;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.legend-item{display:inline-flex;align-items:center;gap:6px}
+.swatch{display:inline-block;width:16px;height:10px;border-radius:3px;border:1.5px solid var(--nstroke);background:var(--nfill)}
+.swatch-ext{border-style:dashed;background:var(--ebg)}.swatch-out{border-color:var(--out);background:var(--out)}.swatch-in{border-color:var(--in);background:var(--in)}
+.swatch-cycle{width:14px;height:14px;border-radius:50%;border:none;background:var(--cycle);color:#fff;font:700 10px/14px inherit;text-align:center}
+.edge{fill:none;stroke:var(--edge);stroke-width:1.6;transition:opacity .15s,stroke .15s,stroke-width .15s}.edge-cycle{stroke:var(--cycle);stroke-dasharray:6 4}
+.arrow-default{fill:var(--edge)}.arrow-out{fill:var(--out)}.arrow-in{fill:var(--in)}.arrow-cycle{fill:var(--cycle)}
+.node{cursor:pointer;transition:opacity .15s}.node:focus{outline:none}.node:focus-visible .node-box{stroke:var(--accent);stroke-width:2.8}
+.node-box{fill:var(--nfill);stroke:var(--nstroke);stroke-width:1.6;transition:stroke .15s,stroke-width .15s}.node-external .node-box{stroke-dasharray:6 4;fill:var(--ebg)}
+.node-label{fill:var(--text);font:600 13px/1 ui-sans-serif,system-ui,sans-serif;pointer-events:none}
+.cycle-badge{fill:var(--cycle)}.cycle-badge-text{fill:#fff;font:700 10px/1 ui-sans-serif,system-ui,sans-serif;pointer-events:none}
+.is-dimmed{opacity:.18}
+.node.is-focal .node-box,.node.is-selected .node-box,.node.is-match .node-box{stroke:var(--accent);stroke-width:2.6}
+.node.is-outgoing .node-box{stroke:var(--out);stroke-width:2.4}.node.is-incoming .node-box{stroke:var(--in);stroke-width:2.4}
+.edge.is-outgoing{stroke:var(--out);stroke-width:2.4}.edge.is-incoming{stroke:var(--in);stroke-width:2.4}
+.inspector{padding:16px;position:sticky;top:16px}.inspector-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.inspector h2{margin:0;font-size:1.1rem;overflow-wrap:anywhere}.inspector h3{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.inspector p,.inspector li,.card-body p,.card-body li{margin:4px 0;overflow-wrap:anywhere;word-break:break-word}.inspector ul,.card-body ul{margin:0;padding-left:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid var(--border);background:var(--alt);color:var(--text)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}.muted{color:var(--muted)}
+.sections-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.card{padding:16px}.card h2{margin:0 0 10px;font-size:1.05rem;border-bottom:1px solid var(--border);padding-bottom:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+:root{--bg:#fff;--surface:#fff;--alt:#f8fafc;--text:#000;--muted:#333;--border:#999;--nfill:#fff;--nstroke:#111;--edge:#444}
+body{background:#fff;color:#000}.toolbar,.inspector{display:none}.workspace,.sections-grid{display:block}
+.canvas-shell{height:auto;max-height:none;overflow:visible;background:#fff}.canvas-shell svg{width:100%!important;height:auto!important}
+#viewport{transform:none!important}.card{break-inside:avoid;margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="head-top"><h1>Architecture Map</h1><div class="pills"><span class="pill">3 modules</span><span class="pill">1 dependencies</span></div></div><p class="gen-line">Generated from docs/architecture/MAP.md (sha256 5a675483e838). Regenerate: python3 &lt;skill folder&gt;/scripts/map-diagram.py docs/architecture/MAP.md</p></header>
+<main>
+<div class="workspace">
+<div class="diagram-card">
+<div class="toolbar">
+<div class="search-box"><input id="search-input" type="search" placeholder="Filter modules by name or responsibility..." aria-label="Filter modules"><span id="search-count" class="search-count"></span></div>
+<div class="zoom-controls"><button type="button" id="zoom-out" aria-label="Zoom out">-</button><button type="button" id="zoom-reset" aria-label="Reset zoom">100%</button><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-fit" aria-label="Fit diagram">Fit</button></div>
+</div>
+<div id="canvas-shell" class="canvas-shell"><svg id="diagram-svg" viewBox="0 0 392.0 248.0" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Architecture dependency diagram">
+<defs><marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-default" d="M1,1.5 L9,5 L1,8.5 Z"/></marker><marker id="arrow-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-out" d="M1,1.5 L9,5 L1,8.5 Z"/></marker><marker id="arrow-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-in" d="M1,1.5 L9,5 L1,8.5 Z"/></marker><marker id="arrow-cycle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-cycle" d="M1,1.5 L9,5 L1,8.5 Z"/></marker></defs><g id="viewport"><g class="edges-layer">
+<path class="edge" data-src="Payment" data-dst="Order" data-back="0" d="M196.0,92.0 C196.0,121.8 114.0,124.2 114.0,154.0" marker-end="url(#arrow-default)"/>
+</g><g class="nodes-layer">
+<g class="node" data-id="Payment" tabindex="0" role="button" aria-pressed="false" aria-label="Payment, depends on 1 modules, used by 0"><title>Payment: payment charging via `AcmePayClient` and `PaymentService` (`dev.example.shop.payment`).</title><rect class="node-box" x="130.0" y="44.0" width="132.0" height="48.0" rx="8" ry="8"/><text class="node-label" x="196.0" y="72.5" text-anchor="middle">Payment</text></g>
+<g class="node" data-id="Order" tabindex="0" role="button" aria-pressed="false" aria-label="Order, depends on 0 modules, used by 1"><title>Order: order entity, JPA repository, creation and discount service, and `/orders` endpoints (`dev.example.shop.order`).</title><rect class="node-box" x="48.0" y="156.0" width="132.0" height="48.0" rx="8" ry="8"/><text class="node-label" x="114.0" y="184.5" text-anchor="middle">Order</text></g>
+<g class="node" data-id="Security" tabindex="0" role="button" aria-pressed="false" aria-label="Security, depends on 0 modules, used by 0"><title>Security: HTTP Basic filter chain and in-memory users (`dev.example.shop.security`).</title><rect class="node-box" x="212.0" y="156.0" width="132.0" height="48.0" rx="8" ry="8"/><text class="node-label" x="278.0" y="184.5" text-anchor="middle">Security</text></g>
+</g></g></svg></div>
+<div class="legend" aria-label="Diagram legend">
+<span class="legend-item">A &rarr; B means A depends on B</span>
+<span class="legend-item"><span class="swatch swatch-out"></span>Depends on</span>
+<span class="legend-item"><span class="swatch swatch-in"></span>Used by</span>
+<span class="legend-item"><span class="swatch swatch-ext"></span>External / unlisted</span>
+<span class="legend-item"><span class="swatch swatch-cycle">!</span>Cycle participant</span>
+</div>
+</div>
+<aside id="inspector" class="inspector" aria-live="polite"></aside>
+</div>
+<div class="sections-grid"><section class="card"><h2>Extension points</h2><div class="card-body"><p>None found.</p></div></section>
+<section class="card"><h2>Patterns in use</h2><div class="card-body"><p>None found.</p></div></section>
+<section class="card"><h2>Shared helpers</h2><div class="card-body"><ul><li>`Order.toView()` (`src/main/kotlin/dev/example/shop/order/OrderController.kt`): maps an `Order` entity to `OrderView`.</li><li>`PaymentService.toMinorUnits(BigDecimal)` (`src/main/kotlin/dev/example/shop/payment/PaymentService.kt`): `internal` helper rounding amounts to 2 decimal places (`RoundingMode.HALF_UP`) and converting to minor units (cents).</li></ul></div></section>
+<section class="card"><h2>House style</h2><div class="card-body"><ul><li>Package layout: feature packages under `dev.example.shop` (`order`, `payment`, `security`), keeping controller, service, repository, entity, DTOs, and domain exceptions together in their feature package.</li><li>Naming: HTTP DTOs use `*Request` and `*View` (`CreateOrderRequest`, `OrderView`) with a top-level `toView()` mapper in the controller file; services end in `*Service`, repositories in `*Repository`, external clients in `*Client`.</li><li>Error handling: domain failures throw unchecked `RuntimeException` subclasses declared alongside the service or client that raises them (`OrderNotFoundException`, `DiscountNotAllowedException` in `OrderService.kt`; `PaymentFailedException` in `AcmePayClient.kt`).</li><li>Tests: JUnit 5 with backtick sentence names (`PaymentServiceTest.kt`), mocking repositories with Mockito and subclassing `AcmePayClient` with an inner `FakeAcmePayClient` without starting the Spring context.</li></ul></div></section>
+<section class="card"><h2>Known debt</h2><div class="card-body"><ul><li>`OrderService.applyDiscount` (`src/main/kotlin/dev/example/shop/order/OrderService.kt`): hardcodes discount codes (`SAVE10`, `HALF`) in a `when` block and loads orders by ID without checking ownership.</li><li>`AcmePayClient.charge` (`src/main/kotlin/dev/example/shop/payment/AcmePayClient.kt`): stubbed method that returns a deterministic UUID instead of calling `baseUrl`.</li><li>`SecurityConfig` (`src/main/kotlin/dev/example/shop/security/SecurityConfig.kt`): hardcodes in-memory users (`alice`, `bob`) and disables CSRF.</li></ul></div></section></div>
+</main>
+</div>
+<script type="application/json" id="map-data">{"extensionPoints":["None found."],"knownDebt":["`OrderService.applyDiscount` (`src/main/kotlin/dev/example/shop/order/OrderService.kt`): hardcodes discount codes (`SAVE10`, `HALF`) in a `when` block and loads orders by ID without checking ownership.","`AcmePayClient.charge` (`src/main/kotlin/dev/example/shop/payment/AcmePayClient.kt`): stubbed method that returns a deterministic UUID instead of calling `baseUrl`.","`SecurityConfig` (`src/main/kotlin/dev/example/shop/security/SecurityConfig.kt`): hardcodes in-memory users (`alice`, `bob`) and disables CSRF."],"modules":{"Order":{"dependsOn":[],"external":false,"inCycle":false,"name":"Order","owns":"order entity, JPA repository, creation and discount service, and `/orders` endpoints (`dev.example.shop.order`).","usedBy":["Payment"]},"Payment":{"dependsOn":["Order"],"external":false,"inCycle":false,"name":"Payment","owns":"payment charging via `AcmePayClient` and `PaymentService` (`dev.example.shop.payment`).","usedBy":[]},"Security":{"dependsOn":[],"external":false,"inCycle":false,"name":"Security","owns":"HTTP Basic filter chain and in-memory users (`dev.example.shop.security`).","usedBy":[]}}}</script>
+<script>
+(function(){
+"use strict";
+var byId=function(id){return document.getElementById(id);};
+var data=byId("map-data")?JSON.parse(byId("map-data").textContent):{modules:{},extensionPoints:[],knownDebt:[]};
+var mods=data.modules||{},svg=byId("diagram-svg"),vp=byId("viewport"),shell=byId("canvas-shell"),panel=byId("inspector");
+var nodes=svg?Array.prototype.slice.call(svg.querySelectorAll(".node")):[];
+var edges=svg?Array.prototype.slice.call(svg.querySelectorAll(".edge")):[];
+var selected=null,hovered=null,query="",scale=1,tx=0,ty=0,dragging=false,moved=false,sx=0,sy=0;
+
+function mentionsWord(text,word){
+  if(!text||!word)return false;
+  var low=text.toLowerCase(),w=word.toLowerCase(),idx=0;
+  while((idx=low.indexOf(w,idx))!==-1){
+    var b=idx>0?text.charAt(idx-1):"",a=idx+w.length<text.length?text.charAt(idx+w.length):"";
+    if((!b||!/[A-Za-z0-9_]/.test(b))&&(!a||!/[A-Za-z0-9_]/.test(a)))return true;
+    idx+=1;
+  }
+  return false;
+}
+function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+function applyTransform(){
+  if(vp)vp.setAttribute("transform","translate("+tx.toFixed(1)+" "+ty.toFixed(1)+") scale("+scale.toFixed(3)+")");
+  if(byId("zoom-reset"))byId("zoom-reset").textContent=Math.round(scale*100)+"%";
+}
+function updateHighlights(){
+  var focus=hovered||selected,q=query.trim().toLowerCase(),matches=Object.create(null),hit=0;
+  if(q)Object.keys(mods).forEach(function(k){
+    var m=mods[k];
+    if(m.name.toLowerCase().indexOf(q)!==-1||(m.owns&&m.owns.toLowerCase().indexOf(q)!==-1)){matches[k]=true;hit+=1;}
+  });
+  if(byId("search-count"))byId("search-count").textContent=q?(hit+" / "+nodes.length+" matched"):"";
+  var outS=Object.create(null),inS=Object.create(null);
+  if(focus&&mods[focus]){mods[focus].dependsOn.forEach(function(d){outS[d]=true;});mods[focus].usedBy.forEach(function(u){inS[u]=true;});}
+  nodes.forEach(function(g){
+    var id=g.getAttribute("data-id");
+    g.classList.remove("is-dimmed","is-focal","is-selected","is-outgoing","is-incoming","is-match");
+    g.setAttribute("aria-pressed",id===selected?"true":"false");
+    if(id===selected)g.classList.add("is-selected");
+    if(focus)g.classList.add(id===focus?"is-focal":(outS[id]?"is-outgoing":(inS[id]?"is-incoming":"is-dimmed")));
+    else if(q)g.classList.add(matches[id]?"is-match":"is-dimmed");
+  });
+  edges.forEach(function(p){
+    var src=p.getAttribute("data-src"),dst=p.getAttribute("data-dst"),mk=p.getAttribute("data-back")==="1"?"url(#arrow-cycle)":"url(#arrow-default)";
+    p.classList.remove("is-dimmed","is-outgoing","is-incoming");
+    if(focus){
+      if(src===focus){p.classList.add("is-outgoing");mk="url(#arrow-out)";}
+      else if(dst===focus){p.classList.add("is-incoming");mk="url(#arrow-in)";}
+      else p.classList.add("is-dimmed");
+    }else if(q&&!matches[src]&&!matches[dst])p.classList.add("is-dimmed");
+    p.setAttribute("marker-end",mk);
+  });
+}
+function renderInspector(){
+  while(panel.firstChild)panel.removeChild(panel.firstChild);
+  if(!selected||!mods[selected]){
+    panel.appendChild(el("h2","","Module details"));
+    panel.appendChild(el("p","muted","Select a module to inspect what it owns, its dependencies, dependents, extension points, and known debt."));
+    panel.appendChild(el("p","muted","Keyboard: Tab to move, Enter to select, Escape to clear. Ctrl+Wheel to zoom, drag to pan."));
+    return;
+  }
+  var m=mods[selected],head=el("div","inspector-head"),clr=el("button","","Clear");
+  head.appendChild(el("h2","",m.name));clr.type="button";clr.addEventListener("click",function(){selectNode(null);});
+  head.appendChild(clr);panel.appendChild(head);
+  if(m.external||m.inCycle){
+    var tags=el("div","pills");
+    if(m.external)tags.appendChild(el("span","pill pill-ext","External"));
+    if(m.inCycle)tags.appendChild(el("span","pill pill-cycle","In cycle"));
+    panel.appendChild(tags);
+  }
+  panel.appendChild(el("h3","","Owns"));panel.appendChild(el("p",m.owns?"":"muted",m.owns||"No description."));
+  function addChips(title,list){
+    panel.appendChild(el("h3","",title+" ("+list.length+")"));
+    if(!list.length){panel.appendChild(el("p","muted","None"));return;}
+    var box=el("div","chips");
+    list.forEach(function(name){var b=el("button","chip",name);b.type="button";b.addEventListener("click",function(){selectNode(name);});box.appendChild(b);});
+    panel.appendChild(box);
+  }
+  function addHits(title,src){
+    var hits=(src||[]).filter(function(t){return mentionsWord(t,m.name);});
+    panel.appendChild(el("h3","",title+" ("+hits.length+")"));
+    if(!hits.length){panel.appendChild(el("p","muted","None mention this module."));return;}
+    var ul=el("ul");hits.forEach(function(t){ul.appendChild(el("li","",t));});panel.appendChild(ul);
+  }
+  addChips("Depends on",m.dependsOn);addChips("Used by",m.usedBy);
+  addHits("Extension points",data.extensionPoints);addHits("Known debt",data.knownDebt);
+}
+function selectNode(id){selected=id&&mods[id]?id:null;updateHighlights();renderInspector();}
+nodes.forEach(function(g){
+  var id=g.getAttribute("data-id");
+  g.addEventListener("mouseenter",function(){hovered=id;updateHighlights();});
+  g.addEventListener("mouseleave",function(){if(hovered===id)hovered=null;updateHighlights();});
+  g.addEventListener("focus",function(){hovered=id;updateHighlights();});
+  g.addEventListener("blur",function(){if(hovered===id)hovered=null;updateHighlights();});
+  g.addEventListener("click",function(e){e.stopPropagation();selectNode(id);});
+  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();selectNode(id);}});
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&selected)selectNode(null);});
+if(byId("search-input"))byId("search-input").addEventListener("input",function(e){query=e.target.value;updateHighlights();});
+function onId(id,fn){var b=byId(id);if(b)b.addEventListener("click",fn);}
+onId("zoom-in",function(){scale=Math.min(4,scale*1.2);applyTransform();});
+onId("zoom-out",function(){scale=Math.max(0.25,scale/1.2);applyTransform();});
+onId("zoom-reset",function(){scale=1;tx=0;ty=0;applyTransform();});
+onId("zoom-fit",function(){scale=1;tx=0;ty=0;applyTransform();});
+if(shell){
+  shell.addEventListener("wheel",function(e){if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();scale=Math.max(0.25,Math.min(4,scale*(e.deltaY<0?1.12:1/1.12)));applyTransform();},{passive:false});
+  shell.addEventListener("mousedown",function(e){if(e.button!==0||e.target.closest(".node"))return;dragging=true;moved=false;sx=e.clientX;sy=e.clientY;shell.classList.add("dragging");});
+  window.addEventListener("mousemove",function(e){
+    if(!dragging||!svg)return;
+    var r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;
+    var k=(r.width&&r.height&&vb&&vb.width&&vb.height)?Math.max(vb.width/r.width,vb.height/r.height):1;
+    var dx=e.clientX-sx,dy=e.clientY-sy;
+    if(Math.abs(dx)>2||Math.abs(dy)>2)moved=true;
+    sx=e.clientX;sy=e.clientY;tx+=dx*k;ty+=dy*k;applyTransform();
+  });
+  window.addEventListener("mouseup",function(){if(!dragging)return;dragging=false;shell.classList.remove("dragging");if(!moved&&selected)selectNode(null);});
+}
+renderInspector();updateHighlights();
+})();
+</script>
+</body>
+</html>

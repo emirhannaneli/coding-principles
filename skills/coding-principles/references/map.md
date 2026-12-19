@@ -55,12 +55,22 @@ Read from the outside in, sampling enough of each group to establish the structu
 4. **Conventions in concrete code (`House style`).** Sample representative classes and record how packages are organized, how things are named, how dependencies are wired, and how errors are reported — all derived from the code, never from external preferences.
 5. **Structural issues (`Known debt`).** Record duplication, files or classes with more than one responsibility, and inconsistent naming spotted while reading, each with file paths. Do not fix them while mapping.
 
-6. **Completeness pass (before the map is done).** Every template section has entries or says "none found". The diagram's nodes are the listed modules and its arrows are exactly the "Depends on" entries. Each family listed under `Extension points` carries its naming convention with one example. Each base type listed under `Patterns in use` as a fixed skeleton names the steps it fixes and the steps it leaves open.
+6. **Completeness pass (before the map is done).** Every template section has entries or says "none found". The diagram's nodes are the listed modules and its arrows are exactly the "Depends on" entries. Each family listed under `Extension points` carries its naming convention with one example. Each base type listed under `Patterns in use` as a fixed skeleton names the steps it fixes and the steps it leaves open. The diagram page exists (see `The diagram page`).
+
+## The diagram page
+
+`docs/architecture/MAP.html` is an offline, interactive view of the map: modules as boxes, arrows from a module to what it depends on, and a side panel per module with what it owns, what it depends on, what uses it, the extension recipes and known debt that mention it. It is generated from `MAP.md` and never edited by hand; the `Depends on` list in the map stays the source of truth.
+
+- Generate it with `python3 <this skill's folder>/scripts/map-diagram.py docs/architecture/MAP.md`. It needs only Python 3.9 or newer, writes the page next to the map, makes no network requests, and gives the same bytes for the same map. Commit the page with the map.
+- Run it after creating the map and after every edit to `MAP.md` that changes a module, a dependency, a recipe, a pattern, a helper, the house style or the debt. A map edit without a regenerated page leaves a stale page, which is worse than none.
+- `--check` writes nothing and exits 1 when the page does not match the map. Use it where a stale page should be caught without relying on memory, for example a CI step (`python3 map-diagram.py --check`) or a pre-commit hook that runs the generator and stages `docs/architecture/MAP.html`.
+- Warnings on stderr (a dependency on an unlisted module, or a Mermaid block that disagrees with the list) point at map errors; fix the map, not the page.
+- If Python is not available, say so in the report and leave the page for the next person to generate; never write the HTML by hand.
 
 ## How to keep it current
 
 - **Commit it:** `docs/architecture/MAP.md` lives in the repository and is committed alongside the code changes it describes.
-- **Keep the diagram in step:** when a change adds or removes a module or a dependency between modules, update the "Depends on" list and the diagram in the same edit.
+- **Keep the diagram in step:** when a change adds or removes a module or a dependency between modules, update the "Depends on" list and the Mermaid block in the same edit, then regenerate `docs/architecture/MAP.html`.
 - **Update on new seams:** Update the map when work adds or removes a module or a dependency between modules, or adds a new extension point, shared helper or pattern use.
 - **Record only project-specific facts:** Document only what is specific to this project; never record standard language or framework behavior.
 - **Code is the source of truth:** when the map and the code disagree, trust the code and correct the map; on a review path or a report-only path, where no file may be created or edited, report the mismatch instead.

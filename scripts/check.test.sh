@@ -83,12 +83,22 @@ expect "plain references and links report each missing target once" \
 fresh
 # shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
 printf '\n```kotlin\nval x = 1\n```\n' >> "$skill/references/readability.md"
-expect "kotlin fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go or rust fence outside references/lang/" --complete
+expect "kotlin fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go, rust, python or typescript fence outside references/lang/" --complete
 
 fresh
 # shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
 printf '\n```rust\nlet x = 1;\n```\n' >> "$skill/references/readability.md"
-expect "rust fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go or rust fence outside references/lang/" --complete
+expect "rust fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go, rust, python or typescript fence outside references/lang/" --complete
+
+fresh
+# shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
+printf '\n```typescript\nconst x = 1;\n```\n' >> "$skill/references/readability.md"
+expect "typescript fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go, rust, python or typescript fence outside references/lang/" --complete
+
+fresh
+rm "$skill/references/lang/typescript-web.md"
+link='FAIL: ./SKILL.md links to missing file references/lang/typescript-web.md'
+expect "deleted typescript-web.md fails under --complete" "$link"$'\nFAIL: Missing references/lang/typescript-web.md' --complete
 
 fresh
 rm "$skill/references/lang/go-http.md"

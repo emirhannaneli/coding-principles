@@ -11,7 +11,7 @@ These are the instructions the skill gives the agent. No hook or check enforces 
 - Widens the search when local results are empty or several modules are involved. Checks project code, the standard library and installed dependencies before writing new code.
 - Checks a library or API against the installed version's source or official documentation before using it; when it cannot, it holds back only the unverified call, says what it could not verify and asks only what no source could answer.
 - Decides on a design pattern from a table of common signals, which are examples; for a signal the table does not name it asks for a concrete signal, a when-not and the cost, prefers what the language or framework already offers, and keeps plain code when there is no signal.
-- Writes code and tests that read top to bottom, using the language's and framework's own constructs before hand-built patterns (dedicated references for Kotlin, Java, Spring Boot, Go and Rust with their common web frameworks; other languages follow the same rules and the project's conventions).
+- Writes code and tests that read top to bottom, using the language's and framework's own constructs before hand-built patterns (dedicated references for Kotlin, Java, Spring Boot, Go, Rust, Python and TypeScript with their common web frameworks; other languages follow the same rules and the project's conventions).
 - Chooses infrastructure and services by need rather than from a product list: the existing stack first, candidates derived and checked today, a proposal with options and costs before anything is added, measured performance claims, and containers with safe defaults where there is a real external dependency.
 - Covers common backend pitfalls: service-level transaction boundaries with real rollback tests, outbound calls with explicit timeouts, failure paths and tests, structured failure logs without raw payloads, and endpoint-level tests for access and field-update rules.
 - Applies a refactor the request spells out directly; for any other refactor it reports first and waits for approval; both run in small behavior-preserving steps with tests staying green.
@@ -64,7 +64,9 @@ What it costs: the agent with the skill took more turns in 19 of the 21 tasks, f
 
 Loading, in Claude Code only: the skill loaded in 14 of 16 runs of coding requests (Kotlin, Java and Spring 9 of 10, Go 2 of 2, TypeScript 2 of 2, Python 1 of 2) and in 0 of 10 runs of requests that were not about code. This check ran in plan mode with at most three turns, on 8 coding prompts and 5 other prompts, twice each, so each per-language figure rests on two runs of one prompt.
 
-Go and Rust: four small scenarios (an ownership check and a two-write stock move in each language), two runs per arm, scored blind. With and without the skill both passed 35 of 40 checks, so no benefit was measured there; the references are included for the guidance they carry, not for a measured gain.
+Go, Rust, Python and TypeScript: four small scenarios per pair of languages (an ownership check and a two-write stock move), two runs per arm, scored blind. Go and Rust: both arms passed 35 of 40 checks. Python and TypeScript: 31 of 40 without the skill and 32 of 40 with it. No benefit was measured in these languages; the references are included for the guidance they carry, not for a measured gain.
+
+Map diagram page: in a scenario where the repository already had a generated page and the task added a module, the agent regenerated the page in 3 of 3 runs with the skill (each page matched the map under `--check`) and in 0 of 3 runs without it, where the page was left out of date. The scenario was written together with the generator, and the scorer could see from the diff which arm a run belonged to, so treat the margin as an indication of the rule working, not as an independent measurement.
 
 Limits of this evidence:
 
@@ -80,10 +82,13 @@ Limits of this evidence:
 ```text
 skills/coding-principles/
 ├── SKILL.md                                  # Core rules, workflow and reference dispatch list
+├── scripts/
+│   └── map-diagram.py                        # docs/architecture/MAP.md to an offline, interactive MAP.html (--check for CI)
 └── references/
     ├── understand.md                         # Verify installed APIs before writing; stop if unverified
     ├── map.md                                # Template and steps for docs/architecture/MAP.md
     ├── readability.md                        # Top-to-bottom order, one abstraction level, guard clauses
+    ├── comments.md                           # Why not what, doc comments, TODOs, and where a limit can grow
     ├── tests.md                              # Sentence names, arrange/act/assert, behavior over internals
     ├── refactor.md                           # Report first, get approval, pin behavior, small green steps
     ├── technology.md                         # Technology choices by need and criteria; propose before adding; containers
@@ -106,7 +111,11 @@ skills/coding-principles/
         ├── go.md                             # Go errors, interfaces, context, goroutines and tests
         ├── go-http.md                        # Go net/http and common routers: handlers, transactions, tests
         ├── rust.md                           # Rust errors, ownership, traits, async and tests
-        └── rust-web.md                       # Rust axum, actix-web and rocket: state, errors, transactions, tests
+        ├── rust-web.md                       # Rust axum, actix-web and rocket: state, errors, transactions, tests
+        ├── python.md                         # Python typing, errors, resources, async and tests
+        ├── python-web.md                     # FastAPI, Django and Flask: dependencies, errors, transactions, tests
+        ├── typescript.md                     # TypeScript strictness, validation at the edge, async and tests
+        └── typescript-web.md                 # Express, Fastify, NestJS, Hono and Next.js: middleware, errors, transactions, tests
 ```
 
 ## Adding a language
@@ -124,9 +133,21 @@ Run both checks locally before opening a pull request:
 ```sh
 bash scripts/check.sh --complete   # structural check of the skill content
 bash scripts/check.test.sh         # self-test of the check script
+python3 scripts/test_map_diagram.py  # tests of the map diagram generator
 ```
 
 CI also runs ShellCheck on the scripts.
+
+## Map diagram page
+
+The map (`docs/architecture/MAP.md`) can be rendered as one offline, interactive page, in the spirit of a repository diagram: modules as boxes, arrows from a module to what it depends on, and a panel per module with what it owns, what uses it, and the extension recipes and known debt that mention it. The page is generated, never hand-edited, and makes no network requests:
+
+```sh
+python3 <skill folder>/scripts/map-diagram.py docs/architecture/MAP.md           # writes docs/architecture/MAP.html
+python3 <skill folder>/scripts/map-diagram.py docs/architecture/MAP.md --check   # exit 1 when the page is stale
+```
+
+The skill tells the agent to regenerate the page after every map edit. To catch a stale page without relying on the agent, run the `--check` command in CI or in a pre-commit hook.
 
 Commits must follow [Conventional Commits](https://www.conventionalcommits.org/), because they drive the version: `fix:` bumps the patch, `feat:` bumps the minor, and `!` or a `BREAKING CHANGE:` footer bumps the major. While the version is below 1.0.0, a breaking change bumps the minor instead.
 

@@ -104,3 +104,22 @@ On an async runtime such as `tokio` (other async runtimes follow the same rules)
 ## Formatting, lints, and tests
 
 Run `cargo fmt` and `cargo clippy -- -D warnings` as standard checks. Place focused unit tests in an in-module `#[cfg(test)] mod tests` block, black-box integration tests under `tests/`, and short usage examples as doc tests in `///` comments (see [../tests.md](../tests.md) for test structure and naming).
+
+## Comments and doc comments
+
+Use `///` doc comments on public items and `//!` for module or crate headers; `rustdoc` renders them as Markdown. Keep the first line a crisp summary sentence because index pages display it alone. Add standard `# Errors` sections on `Result`-returning functions, `# Panics` whenever a function can panic, `# Safety` on `unsafe` items, and short `# Examples` blocks that `cargo test --doc` compiles and runs.
+
+```rust
+/// Returns `amount_cents` reduced by `percent`, rounded half-up.
+///
+/// # Errors
+///
+/// Returns an error if `percent` is greater than `100`.
+pub fn apply_discount(amount_cents: u64, percent: u64) -> Result<u64, &'static str> {
+    if percent > 100 {
+        return Err("percent must be 0..=100");
+    }
+    // Integer arithmetic avoids float drift on exact half-cent boundaries.
+    Ok((amount_cents * (100 - percent) + 50) / 100)
+}
+```

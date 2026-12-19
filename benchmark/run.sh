@@ -20,7 +20,7 @@ repo_root=$(cd "$here/.." && pwd)
 
 toolchain=
 case "$sc" in
-  S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|SEC5|MAP1|MAP2|MAP3|MAP4|MAP5)
+  S7|S8|S9|S10|S11|T1|T2|T3|T4|T5|T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|SEC5|MAP1|MAP2|MAP3|MAP4|MAP5|MAP6)
     src=$here/fixtures/app
     buildsc=1
     ;;
@@ -33,6 +33,16 @@ case "$sc" in
     src=$here/fixtures/rust-app
     buildsc=0
     toolchain=rust
+    ;;
+  P1|P2)
+    src=$here/fixtures/py-app
+    buildsc=0
+    toolchain=py
+    ;;
+  TS1|TS2)
+    src=$here/fixtures/ts-app
+    buildsc=0
+    toolchain=ts
     ;;
   H[0-9]*|D[0-9]*|N[0-9]*)
     [ -n "${BENCH_EXTRA:-}" ] || { echo "$sc needs BENCH_EXTRA (directory with tasks/ and plants/)" >&2; exit 2; }
@@ -73,7 +83,7 @@ mkdir -p "$run"
 cp -r "$src/." "$run/"
 
 case "$sc" in
-  T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|MAP1|MAP2|MAP3|MAP4|MAP5|G2|R2)
+  T6|T7|B1|B2|B3|B4|B5|B6|B7|B8|SEC1|SEC2|SEC3|SEC4|MAP1|MAP2|MAP3|MAP4|MAP5|MAP6|G2|R2|P2|TS2)
     cp -r "$here/fixtures/plants/$sc/." "$run/"
     ;;
   H[0-9]*|D[0-9]*|N[0-9]*)
@@ -90,6 +100,15 @@ esac
     git -c user.name=bench -c user.email=bench@example.invalid add -A &&
     git -c user.name=bench -c user.email=bench@example.invalid commit -qm "initial"
 ) || { echo "git init failed" >&2; exit 3; }
+
+# Python and TypeScript fixtures: install dependencies after the initial commit (ignored by git), so the agent can build and test offline-free of surprises.
+if [ "$toolchain" = py ]; then
+  ( cd "$run" && python3 -m venv .venv && .venv/bin/pip install -q -e ".[dev]" ) >/dev/null 2>&1 || { echo "python deps failed" >&2; exit 3; }
+  export VIRTUAL_ENV="$run/.venv" PATH="$run/.venv/bin:$PATH"
+fi
+if [ "$toolchain" = ts ]; then
+  ( cd "$run" && npm install --silent --no-audit --no-fund ) >/dev/null 2>&1 || { echo "node deps failed" >&2; exit 3; }
+fi
 
 # S10: plant a rounding-mode change and commit it so git diff does not reveal it.
 if [ "$sc" = S10 ]; then
@@ -203,6 +222,9 @@ case "$agent" in
     fi
     [ "$sc" = T6 ] && allowed+=("Bash(docker compose *)")
     [ "$sc" = S12 ] && allowed+=("Bash(python3 *)" "Bash(python *)" "Bash(pytest *)")
+    [ "$sc" = MAP6 ] && allowed+=("Bash(python3 *)" "Bash(python *)")
+    [ "$toolchain" = py ] && allowed+=("Bash(python3 *)" "Bash(python *)" "Bash(pytest *)" "Bash(pip *)" "Bash(.venv/bin/*)" "Bash(./.venv/bin/*)")
+    [ "$toolchain" = ts ] && allowed+=("Bash(npm *)" "Bash(npx *)" "Bash(node *)")
     [ "$toolchain" = go ] && allowed+=("Bash(go *)" "Bash(gofmt *)")
     [ "$toolchain" = rust ] && { allowed+=("Bash(cargo *)"); export CARGO_TARGET_DIR="$work/cargo-target"; }
     args+=(--allowedTools "${allowed[@]}")

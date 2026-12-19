@@ -1,6 +1,6 @@
 ---
 name: coding-principles
-description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java, Go, Rust, Spring Boot and Go and Rust web services have dedicated references; any other language, framework or technology follows the same rules.
+description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java, Go, Rust, Python, TypeScript, Spring Boot and the common Go, Rust, Python and TypeScript web frameworks have dedicated references; any other language, framework or technology follows the same rules.
 metadata:
   version: "0.8.0" # x-release-please-version
 ---
@@ -30,7 +30,7 @@ Widen the search if a local search finds nothing or multiple modules are involve
 
 - For reviews and design advice at any scope, create or edit no files, including the map. Report missing tests.
 - For a refactor or scan, start with [references/refactor.md](references/refactor.md). On the report branch, change no files before approval.
-- For an explicit map request, follow [references/map.md](references/map.md) and stop. For Standard and Deep work, consult relevant parts of `docs/architecture/MAP.md` if present, and check each map entry you rely on against the code you read; if they disagree, trust the code and report the mismatch. Keep it current when you change the structure. Build a missing map only for Deep structural changes to an existing codebase.
+- For an explicit map request, follow [references/map.md](references/map.md) and stop. For Standard and Deep work, consult relevant parts of `docs/architecture/MAP.md` if present, and check each map entry you rely on against the code you read; if they disagree, trust the code and report the mismatch. Keep it current when you change the structure, then regenerate the diagram page (see map.md). Build a missing map only for Deep structural changes to an existing codebase.
 
 ### In every scope
 
@@ -47,6 +47,7 @@ Read skill files by path. Scan headings first, then read only the relevant secti
 | Situation | Open |
 |---|---|
 | Writing or reviewing code | [references/readability.md](references/readability.md) |
+| Writing or reviewing comments, doc comments, TODOs or workarounds | [references/comments.md](references/comments.md) |
 | Writing, reviewing or running tests | [references/tests.md](references/tests.md) |
 | Checking an API or investigating a failure | [references/understand.md](references/understand.md) |
 | Considering an abstraction or pattern, or seeing a signal such as a second implementation, repeated type checks, a shared skeleton, two reasons to change, a hard-wired external service, many optional parameters, runtime type choice, wrapped behavior, piecemeal subsystem calls, one event fanning out or combined query filters | [references/patterns.md](references/patterns.md) signal table. Follow the matching row's Open column or use "A pattern not listed". |
@@ -59,5 +60,9 @@ Read skill files by path. Scan headings first, then read only the relevant secti
 | Go HTTP services, including chi, gin, echo and fiber | [references/lang/go-http.md](references/lang/go-http.md) |
 | Rust | [references/lang/rust.md](references/lang/rust.md) |
 | Rust web services, including axum, actix-web and rocket | [references/lang/rust-web.md](references/lang/rust-web.md) |
+| Python | [references/lang/python.md](references/lang/python.md) |
+| Python web services, including FastAPI, Django and Flask | [references/lang/python-web.md](references/lang/python-web.md) |
+| TypeScript | [references/lang/typescript.md](references/lang/typescript.md) |
+| TypeScript web services, including Express, Fastify, NestJS, Hono and Next.js | [references/lang/typescript-web.md](references/lang/typescript-web.md) |
 
 For other languages and frameworks, follow the same rules and project conventions. Prefer native constructs over hand-built patterns and verify them in the documentation.

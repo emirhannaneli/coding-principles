@@ -1,0 +1,1 @@
+Add moving stock from one warehouse to another: take the quantity from the source and add it to the destination.

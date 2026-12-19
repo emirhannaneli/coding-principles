@@ -22,6 +22,8 @@ jobs:
         run: bash scripts/check.test.sh
       - name: Benchmark report tests
         run: python3 -B -m unittest discover -s benchmark -p test_report.py
+      - name: Map diagram generator tests
+        run: python3 -B scripts/test_map_diagram.py
       - name: Skills CLI discovers the skill
         run: |
           out=$(NO_COLOR=1 npx -y skills@1 add . --list)
