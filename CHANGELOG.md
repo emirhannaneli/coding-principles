@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/emirhannaneli/coding-principles/compare/v0.10.0...v1.0.0) (2026-12-19)
+
+
+### Documentation
+
+* add the held-out measurement for Claude and Codex to the README evidence ([f7057f8](https://github.com/emirhannaneli/coding-principles/commit/f7057f8d2b08f3ad1b76d987a582e9e82b459c85))
+
 ## [0.10.0](https://github.com/emirhannaneli/coding-principles/compare/v0.9.0...v0.10.0) (2026-12-19)
 
 
