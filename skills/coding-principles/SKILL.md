@@ -2,7 +2,7 @@
 name: coding-principles
 description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java, Go, Rust, Spring Boot and Go and Rust web services have dedicated references; any other language, framework or technology follows the same rules.
 metadata:
-  version: "0.7.2" # x-release-please-version
+  version: "0.8.0" # x-release-please-version
 ---
 
 # Coding principles

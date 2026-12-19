@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/emirhannaneli/coding-principles/compare/v0.7.2...v0.8.0) (2026-12-19)
+
+
+### Features
+
+* add Go and Rust references and fix a defect everywhere it occurs ([b7bc6d6](https://github.com/emirhannaneli/coding-principles/commit/b7bc6d66bdf04da19e66aba1816f1c6e4720e84c))
+
 ## [0.7.2](https://github.com/emirhannaneli/coding-principles/compare/v0.7.1...v0.7.2) (2026-12-18)
 
 
