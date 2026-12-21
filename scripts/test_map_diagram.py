@@ -122,6 +122,24 @@ class MapDiagramTests(unittest.TestCase):
         self.assertNotIn("\r", page1)
         self.assertTrue(page1.endswith("\n"))
 
+    def _check_modes(self, root: Path, map_file: Path, expected: int, warning: str = "") -> None:
+
+        def snapshot():
+            return {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in map_file.parent.iterdir()}
+
+        before = snapshot()
+        for flags in ([], ["--strict"]):
+            with self.subTest(flags=flags):
+                result = self._run_cli([str(map_file.relative_to(root)), "--check", *flags], cwd=root)
+                self.assertEqual(result.returncode, 1 if flags and warning else expected, result.stderr)
+                if warning:
+                    self.assertIn(warning, result.stderr)
+                elif expected == 1:
+                    self.assertIn("stale:", result.stderr)
+                elif expected == 0:
+                    self.assertEqual(result.stderr, "")
+                self.assertEqual(snapshot(), before)
+
     def test_cli_write_and_check_and_missing(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -129,7 +147,10 @@ class MapDiagramTests(unittest.TestCase):
             map_dir.mkdir(parents=True)
             map_file = map_dir / "MAP.md"
             out_file = map_dir / "MAP.html"
+            self._check_modes(root, map_file, 2)
             map_file.write_text(self.template_md, encoding="utf-8")
+            self.assertEqual(self._run_cli([map_file.name, "--strict"], cwd=map_dir).returncode, 2)
+            self._check_modes(root, map_file, 1)
 
             res_missing_out = self._run_cli(["docs/architecture/MAP.md", "--check"], cwd=root)
             self.assertEqual(res_missing_out.returncode, 1)
@@ -142,10 +163,12 @@ class MapDiagramTests(unittest.TestCase):
             self.assertTrue(out_file.is_file())
             first_bytes = out_file.read_bytes()
 
+            self._check_modes(root, map_file, 0)
             res_check_ok = self._run_cli(["docs/architecture/MAP.md", "--check"], cwd=root)
             self.assertEqual(res_check_ok.returncode, 0, res_check_ok.stderr)
 
             map_file.write_text(self.template_md + "\n## Extra\n- Added item.\n", encoding="utf-8")
+            self._check_modes(root, map_file, 1)
             res_check_stale = self._run_cli(["docs/architecture/MAP.md", "--check"], cwd=root)
             self.assertEqual(res_check_stale.returncode, 1)
             self.assertIn("stale: docs/architecture/MAP.html does not match docs/architecture/MAP.md", res_check_stale.stderr)
@@ -195,6 +218,7 @@ class MapDiagramTests(unittest.TestCase):
             self.assertEqual(res.returncode, 0)
             self.assertIn("warning:", res.stderr.lower())
             self.assertIn("GhostDB", res.stderr)
+            self._check_modes(root, map_file, 0, "warning: unlisted dependency")
             page = out_file.read_text(encoding="utf-8")
             self.assertIn("node-external", page)
             self.assertIn("GhostDB", page)
@@ -218,6 +242,7 @@ class MapDiagramTests(unittest.TestCase):
             map_file.write_text(md, encoding="utf-8")
             res = self._run_cli(["MAP.md", "-o", "MAP.html"], cwd=root)
             self.assertEqual(res.returncode, 0)
+            self._check_modes(root, map_file, 0, "warning: mermaid diagram")
             self.assertIn('warning: mermaid diagram and "Depends on" list disagree:', res.stderr)
             self.assertTrue(out_file.is_file())
             page = out_file.read_text(encoding="utf-8")

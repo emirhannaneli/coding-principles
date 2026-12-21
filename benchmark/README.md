@@ -72,6 +72,26 @@ For data missing from the stream, an optional sibling file such as `results/skil
 
 Metadata can also supply turns, input/output tokens, cache reads/writes and changed files using the CSV column names. Keep wall-clock and provider-reported durations separate across experiments. Do not fill missing values from the current checkout or installed CLI versions.
 
+### Reading evidence
+
+The existing CSV columns keep their order. The reporter now separates discovery from loading and appends three columns after `skill_loaded`. Earlier reports could count any tool input mentioning the path as a load. Reprocess old transcripts before comparing runs. All four fields come from Claude tool events and cannot be set in metadata. They stay blank for unsupported streams or a summary without assistant messages.
+
+- `skill_discovered` records an exact `Skill` request for `coding-principles`, a directory listing or a file access targeting the exact `skills/coding-principles` tree. Even a denied attempt shows the agent found the target.
+- `skill_loaded` requires that exact Skill call or a read of its top-level `SKILL.md`. A listing, prompt mention, echo or reference alone is insufficient.
+- `references_read` counts distinct Markdown paths under the target's `references/`, including nested folders.
+- `repeated_reads` counts each additional read of any file with the same path, offset and limit in one run. Two whole-file requests count as one repeat. Reading lines 1–10 and then the whole file counts as zero, as do disjoint or partly overlapping ranges. Path aliases, changes on disk and lost context cannot be inferred. A repeat signals possible cost and may be necessary.
+
+The reporter recognizes Claude Read and simple single-path Bash `cat` and `ls` commands without options, quoting or shell expressions. It never runs transcript commands. It skips parent traversal and does not resolve absolute against relative paths. A missing range denotes a whole-file request even if the output was truncated. Tool errors and permission denials exclude the matching call ID from loads and read counts. Without a matching result, a positive signal records only an attempt. No prompt, source or tool output goes into the CSV.
+
+### Compare reading rules
+
+1. Freeze a small fix, an access change (SEC3), a multi-file refactor and a build diagnosis (S10). Save exact prompts, starting trees, expected behavior and tests. Use the same runner and the `skill` phase for both versions. Set `SKILL_SRC` to the old or new directory and use separate `BENCH_WORK` roots. Record the copied skill hashes.
+2. For each provider, pin the model and version, CLI version, effort, permissions and cache setup. Alternate versions in fresh sessions with identical inputs and at least three repetitions per task and version. Keep failed runs.
+3. Process both sets with this same corrected reporter. Hide the version and randomize solutions for blind scoring against one checklist covering task completion, regression tests, denied access where applicable, diagnosis and scope.
+4. Report individual runs and medians by provider, task and version for input, cache reads and writes, output, turns, repeated reads and quality. Calculate total input cost using that provider's counter definitions and rates, avoiding double counting cached tokens. Keep unknown values blank. Compare costs alongside quality and failures.
+
+The independent 0.7.2 study cannot serve as a 1.0.0 baseline. Reductions of 25–35% in input and 50% in repeat reads are research targets only.
+
 ### Audit a planned comparison
 
 Supply the agents, scenarios and a single repetition to check both phases, including runs that never produced a file. For example, this command expects 24 rows and ignores other repetitions.
