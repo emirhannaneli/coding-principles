@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/emirhannaneli/coding-principles/compare/v1.0.0...v1.0.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* distinguish skill reads from discovery and clarify verification rules ([9e913bb](https://github.com/emirhannaneli/coding-principles/commit/9e913bb0fef5fe04e470f3ed15d2990ef2c42280))
+* distinguish skill reads from discovery and clarify verification rules ([5bd2e48](https://github.com/emirhannaneli/coding-principles/commit/5bd2e486a76e4f9541ab019d2e868fc484d72e71))
+
 ## [1.0.0](https://github.com/emirhannaneli/coding-principles/compare/v0.10.0...v1.0.0) (2026-12-19)
 
 
