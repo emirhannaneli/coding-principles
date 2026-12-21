@@ -11,11 +11,13 @@ Check the installed version in the build file or lockfile. If you need the resol
 3. The official documentation for the installed version.
 4. Release notes and migration guides, when behavior changed between versions.
 
-Stop at the first step that answers the exact question. Filter command output to the evidence you need. For example, show only the relevant signatures from `javap`, including overloads.
+Stop at the first step that answers the exact question. For large searches, select relevant files and matches before expanding the surrounding context. Preserve the original command’s exit status when filtering output. For example, show only the relevant signatures from `javap`, including overloads.
 
 ## When something does not work
 
-Stop. Do not try variations of the same call. Read the full error, then the docs or source for the thing that failed. State the cause in one sentence before changing anything; if you cannot, read more.
+Stop. Do not retry variations of the same call. If a tool denies a command, identify the restriction. Use a permitted tool for the task or report the blocker.
+
+For build or test failures, locate the first real error and read it in full with its cause chain and surrounding context. Fixed `head` or `tail` windows can hide the cause. Read the full error for other failures too, then check the docs or source for the thing that failed. State the cause in one sentence before changing anything; if you cannot, read more.
 
 ## Signs of forcing
 

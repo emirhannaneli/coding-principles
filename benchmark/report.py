@@ -11,13 +11,14 @@ import sys
 COLUMNS = (
     "scenario rep phase agent agent_version model skill_commit status exit_code "
     "duration_ms turns input_tokens output_tokens cache_read_tokens cache_write_tokens "
-    "changed_files test_result malformed_lines stderr_bytes transcript effort skill_loaded"
+    "changed_files test_result malformed_lines stderr_bytes transcript effort skill_loaded "
+    "skill_discovered references_read repeated_reads"
 ).split()
 
 
 METADATA = set(COLUMNS) - {
     "scenario", "rep", "phase", "status", "exit_code", "malformed_lines", "stderr_bytes", "transcript",
-    "skill_loaded",
+    "skill_loaded", "skill_discovered", "references_read", "repeated_reads",
 }
 
 
@@ -72,13 +73,70 @@ def agy_result(result, data):
     return {"SUCCESS": "ok", "ERROR": "failed", "TIMEOUT": "timeout"}.get(result.get("status"))
 
 
+SKILL_PATH = re.compile(r"(?:^|/)skills/coding-principles(?:/(.*))?$")
+SIMPLE_COMMAND = re.compile(r"(ls|cat)[ \t]+(?!-)([\w./+-]+)")
+
+
+def read_metrics(calls, failed):
+    discovered = loaded = False
+    references = set()
+    seen = set()
+    repeats = 0
+    for tool_id, name, inputs in calls:
+        if name == "Skill" and inputs.get("skill") == "coding-principles":
+            discovered = True
+            loaded |= tool_id not in failed
+            continue
+
+        listing = False
+        offset = limit = None
+        if name == "Read":
+            path = inputs.get("file_path")
+            offset, limit = inputs.get("offset"), inputs.get("limit")
+            if any(v is not None and type(v) is not int for v in (offset, limit)):
+                continue
+        elif name == "Bash":
+            command = inputs.get("command")
+            match = SIMPLE_COMMAND.fullmatch(command.strip()) if isinstance(command, str) else None
+            if not match:
+                continue
+            listing = match[1] == "ls"
+            path = match[2]
+        else:
+            continue
+        if not isinstance(path, str) or not path:
+            continue
+        path = Path(path)
+        if ".." in path.parts:
+            continue
+        target = SKILL_PATH.search(str(path))
+        if target:
+            discovered = True
+        if listing or tool_id in failed:
+            continue
+        if target:
+            relative = target[1] or ""
+            if relative == "SKILL.md":
+                loaded = True
+            elif relative.startswith("references/") and relative.endswith(".md"):
+                references.add(relative)
+        key = (path, offset, limit)
+        if key in seen:
+            repeats += 1
+        seen.add(key)
+    return dict(skill_discovered=discovered, skill_loaded=loaded,
+                references_read=len(references), repeated_reads=repeats)
+
+
 def metrics(path):
     data = {"malformed_lines": 0}
     turns = 0
     totals = {}
     terminal = None
     builds = []
-    loaded = False
+    assistant_seen = False
+    calls = []
+    failed = set()
     if not path.exists():
         return data, terminal
     with path.open(errors="replace") as stream:
@@ -91,17 +149,27 @@ def metrics(path):
                 data["malformed_lines"] += 1
                 continue
             kind = event.get("type")
-            if kind == "assistant" and isinstance(event.get("message"), dict):
-                for block in event["message"].get("content") or []:
-                    if isinstance(block, dict) and block.get("type") == "tool_use":
-                        text = json.dumps(block.get("input"))
-                        if "skills/coding-principles" in text or (
-                                block.get("name") == "Skill" and "coding-principles" in text):
-                            loaded = True
-                    command = block.get("input", {}).get("command") if isinstance(block, dict) else None
-                    if (isinstance(command, str) and block.get("type") == "tool_use"
-                            and BUILD_COMMAND.search(command)):
-                        builds.append(block.get("id"))
+            message = event.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, list):
+                assistant_seen |= kind == "assistant"
+                for block in content:
+                    if not isinstance(block, dict):
+                        continue
+                    if kind == "user" and block.get("type") == "tool_result" and block.get("is_error"):
+                        if isinstance(block.get("tool_use_id"), str):
+                            failed.add(block["tool_use_id"])
+                    inputs = block.get("input")
+                    if kind != "assistant" or block.get("type") != "tool_use" or not isinstance(inputs, dict):
+                        continue
+                    tool_id = block.get("id")
+                    if tool_id is not None and not isinstance(tool_id, str):
+                        continue
+                    if block.get("name") in ("Skill", "Read", "Bash"):
+                        calls.append((tool_id, block["name"], inputs))
+                    command = inputs.get("command")
+                    if isinstance(command, str) and BUILD_COMMAND.search(command):
+                        builds.append(tool_id)
             if event.get("event") == "init" and isinstance(event.get("init"), dict):
                 data.update(agent="agy", model=event["init"].get("model"))
             elif event.get("event") == "result" and isinstance(event.get("result"), dict):
@@ -121,7 +189,8 @@ def metrics(path):
                 terminal = "failed" if event.get("is_error") or event["subtype"] != "success" else "ok"
                 # If the last build or test command was denied, nothing proves the final state.
                 denied = {d.get("tool_use_id") for d in event.get("permission_denials") or []
-                          if isinstance(d, dict)}
+                          if isinstance(d, dict) and isinstance(d.get("tool_use_id"), str)}
+                failed.update(denied)
                 if terminal == "ok" and builds and builds[-1] in denied:
                     terminal = "needs_review"
             elif kind in ("thread.started", "turn.started", "turn.completed", "turn.failed"):
@@ -143,8 +212,8 @@ def metrics(path):
                                 output_tokens=totals["output_tokens"],
                                 cache_read_tokens=totals["cached_input_tokens"])
                     terminal = "ok"
-    if data.get("agent") == "claude":
-        data["skill_loaded"] = loaded
+    if data.get("agent") == "claude" and assistant_seen:
+        data.update(read_metrics(calls, failed))
     return data, terminal
 
 

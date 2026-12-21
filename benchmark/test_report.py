@@ -33,6 +33,7 @@ class ReportTest(unittest.TestCase):
         self.assertEqual((row["model"], row["turns"], row["input_tokens"],
                           row["cache_write_tokens"], row["duration_ms"]), ("sonnet", 2, 7, 0, 100))
         self.assertIsNone(row.get("test_result"))
+        self.assertIsNone(row.get("skill_loaded"))
         self.assertEqual(row["rep"], "1-retry")
         self.assertEqual(row["status"], "ok")
 
@@ -50,6 +51,68 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(self.row(init, call("Skill", skill="coding-principles"), done)["skill_loaded"])
         read = call("Read", file_path="/w/.claude/skills/coding-principles/SKILL.md")
         self.assertTrue(self.row(init, read, done)["skill_loaded"])
+
+    def test_claude_discovery_and_reads(self):
+        root = ".claude/skills/coding-principles"
+        skill = root + "/SKILL.md"
+        ref = root + "/references/lang/kotlin.md"
+        init = {"type": "system", "subtype": "init"}
+        done = {"type": "result", "subtype": "success"}
+
+        def call(name, tool_id="t1", **inputs):
+            return {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "id": tool_id, "name": name, "input": inputs}]}}
+
+        def signals(*events, result=done):
+            row = self.row(init, *events, result)
+            return tuple(row[k] for k in ("skill_discovered", "skill_loaded",
+                                          "references_read", "repeated_reads"))
+
+        self.assertEqual(signals(call("Bash", command="ls " + root)), (True, False, 0, 0))
+        self.assertEqual(signals({"type": "user", "message": {"content": skill}},
+                                 call("Bash", command="echo " + skill),
+                                 call("Bash", command="cat " + skill + " && echo ok"),
+                                 call("Skill", skill="coding-principles-extra"),
+                                 call("Read", file_path=root + "-extra/SKILL.md")),
+                         (False, False, 0, 0))
+        self.assertEqual(signals(call("Bash", command="cat " + skill)), (True, True, 0, 0))
+        read = call("Read", file_path=skill)
+        denied = dict(done, permission_denials=[{"tool_use_id": "t1"}])
+        self.assertEqual(signals(call("Skill", skill="coding-principles"), result=denied),
+                         (True, False, 0, 0))
+        failure = {"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t1", "is_error": True}]}}
+        self.assertEqual(signals(read, failure), (True, False, 0, 0))
+        success = {"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "t2", "is_error": False}]}}
+        self.assertEqual(signals(read, failure, call("Read", "t2", file_path=skill), success),
+                         (True, True, 0, 0))
+        first = call("Read", file_path=ref, offset=1, limit=10)
+        same = call("Read", "t2", file_path=ref, offset=1, limit=10)
+        next_part = call("Read", "t3", file_path=ref, offset=11, limit=10)
+        self.assertEqual(signals(first, same), (True, False, 1, 1))
+        self.assertEqual(signals(first, next_part, call("Read", "t4", file_path=ref)),
+                         (True, False, 1, 0))
+        self.assertEqual(signals(first, call("Read", "t2", file_path=root + "/references/tests.md")),
+                         (True, False, 2, 0))
+        self.assertEqual(signals(first, failure), (True, False, 0, 0))
+        self.assertEqual(signals(read, call("Bash", command="cat " + skill)), (True, True, 0, 1))
+
+    def test_invalid_tool_inputs_keep_usage_and_status(self):
+        blocks = [{"type": "tool_use", "name": "Read", "input": value}
+                  for value in (None, [], "text", {"file_path": []})]
+        row = self.row({"type": "assistant", "message": {"content": blocks}},
+                       {"type": "result", "subtype": "error", "usage": {"input_tokens": 7}})
+        self.assertEqual((row["status"], row["malformed_lines"], row["input_tokens"],
+                          row["skill_loaded"]), ("failed", 0, 7, False))
+
+    def test_read_metrics_are_unknown_outside_claude_and_protected(self):
+        row = self.row({"type": "turn.completed"})
+        for key in ("skill_loaded", "skill_discovered", "references_read", "repeated_reads"):
+            self.assertIsNone(row.get(key))
+            Path(str(self.path) + ".meta.json").write_text(json.dumps({key: 1}))
+            with self.assertRaises(ValueError):
+                self.row()
 
     def test_codex_uses_only_complete_counters(self):
         event = {"type": "turn.completed", "usage": {"input_tokens": 3, "cached_input_tokens": 1}}

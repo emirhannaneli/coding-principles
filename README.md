@@ -171,7 +171,10 @@ The map (`docs/architecture/MAP.md`) can be rendered as one offline, interactive
 ```sh
 python3 <skill folder>/scripts/map-diagram.py docs/architecture/MAP.md           # writes docs/architecture/MAP.html
 python3 <skill folder>/scripts/map-diagram.py docs/architecture/MAP.md --check   # exit 1 when the page is stale
+python3 skills/coding-principles/scripts/map-diagram.py docs/architecture/MAP.md --check --strict
 ```
+
+Both checks leave files unchanged and return 1 for missing or stale HTML. With current HTML, `--check` prints parser warnings to stderr and succeeds. Add `--strict` to fail on warnings such as an unlisted dependency or disagreement between Mermaid and the dependency list. A missing map or `--strict` without `--check` returns 2. Neither mode verifies the map against the source code.
 
 The skill tells the agent to regenerate the page after every map edit. To catch a stale page without relying on the agent, run the `--check` command in CI or in a pre-commit hook.
 

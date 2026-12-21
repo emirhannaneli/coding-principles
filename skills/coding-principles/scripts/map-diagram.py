@@ -796,7 +796,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("map_file", nargs="?", default="docs/architecture/MAP.md", help="Path to MAP.md")
     parser.add_argument("-o", "--output", default=None, help="Output HTML path")
     parser.add_argument("--check", action="store_true", help="Exit 0 if output matches, else 1")
+    parser.add_argument("--strict", action="store_true", help="Fail --check on parser warnings")
     args = parser.parse_args(argv)
+    if args.strict and not args.check:
+        parser.error("--strict requires --check")
 
     map_path = Path(args.map_file)
     if not map_path.is_file():
@@ -813,7 +816,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.check:
         if out_path.is_file() and out_path.read_bytes() == html_bytes:
-            return 0
+            return 1 if args.strict and parsed.warnings else 0
         print(f"stale: {out_display} does not match {args.map_file}; run: python3 {script_display} {args.map_file}", file=sys.stderr)
         return 1
 
