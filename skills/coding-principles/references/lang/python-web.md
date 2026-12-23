@@ -4,7 +4,7 @@ Verified against Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2, Django 5, and
 
 ## FastAPI routing, dependencies, validation, and errors
 
-Use FastAPI with one `APIRouter` per feature mounted on the root application. Keep handlers thin: resolve caller identity and database sessions through `Depends(...)` instead of reading headers or globals inside domain code. Define explicit Pydantic v2 request and response models, setting `model_config = ConfigDict(extra="forbid")` on request models so unexpected or privileged fields fail validation at the boundary. Translate domain exceptions in one `@app.exception_handler(...)` so internal details never leak and authorization failures do not reveal whether a record exists. Manage shared pools and startup or shutdown resources inside a `lifespan` async context manager.
+Use FastAPI with one `APIRouter` per feature mounted on the root application. Keep handlers thin: resolve caller identity and database sessions through `Depends(...)` instead of reading headers or globals inside domain code. Define explicit Pydantic v2 request and response models, setting `model_config = ConfigDict(extra="forbid")` on request models so unexpected or privileged fields fail validation at the boundary. Translate domain exceptions in one `@app.exception_handler(...)` so internal details never leak and authorization failures do not reveal whether a record exists; leave unmapped exceptions to the server, which answers 500 and logs the traceback. Manage shared pools and startup or shutdown resources inside a `lifespan` async context manager.
 
 ```python
 from collections.abc import AsyncIterator
@@ -17,15 +17,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 
-class DomainError(Exception):
-    """Base error mapped to HTTP status codes at the API boundary."""
-
-
-class OrderNotFoundError(DomainError):
+class OrderNotFoundError(Exception):
     pass
 
 
-class OrderForbiddenError(DomainError):
+class OrderForbiddenError(Exception):
     pass
 
 
@@ -47,10 +43,17 @@ class OrderRecord:
     note: str = ""
 
 
-ORDERS: dict[str, OrderRecord] = {"ord-1": OrderRecord(owner="alice", total_cents=1500)}
+ORDERS: dict[str, OrderRecord] = {}
+
+
+def order_store() -> dict[str, OrderRecord]:
+    # Stands in for the project's database session.
+    return ORDERS
 
 
 def current_actor(x_user: Annotated[str | None, Header()] = None) -> str:
+    # Placeholder: take the user from the project's verified session or token.
+    # Any client can send this header.
     if not x_user:
         raise HTTPException(status_code=401, detail="missing actor")
     return x_user
@@ -60,8 +63,12 @@ router = APIRouter(prefix="/orders")
 
 
 @router.get("/{order_id}", response_model=OrderView)
-def get_order(order_id: str, actor: Annotated[str, Depends(current_actor)]) -> OrderView:
-    record = ORDERS.get(order_id)
+def get_order(
+    order_id: str,
+    actor: Annotated[str, Depends(current_actor)],
+    orders: Annotated[dict[str, OrderRecord], Depends(order_store)],
+) -> OrderView:
+    record = orders.get(order_id)
     if record is None:
         raise OrderNotFoundError()
     if record.owner != actor:
@@ -74,8 +81,9 @@ def update_note(
     order_id: str,
     body: UpdateNoteRequest,
     actor: Annotated[str, Depends(current_actor)],
+    orders: Annotated[dict[str, OrderRecord], Depends(order_store)],
 ) -> None:
-    record = ORDERS.get(order_id)
+    record = orders.get(order_id)
     if record is None or record.owner != actor:
         raise OrderForbiddenError()
     record.note = body.note
@@ -90,11 +98,10 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(router)
 
 
-@app.exception_handler(DomainError)
-async def handle_domain_error(_request: Request, exc: DomainError) -> JSONResponse:
-    if isinstance(exc, (OrderNotFoundError, OrderForbiddenError)):
-        return JSONResponse(status_code=404, content={"error": "order not found"})
-    return JSONResponse(status_code=500, content={"error": "internal error"})
+@app.exception_handler(OrderNotFoundError)
+@app.exception_handler(OrderForbiddenError)
+async def hide_order(_request: Request, _exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"error": "order not found"})
 ```
 
 ## Middleware, logging, and other Python frameworks
@@ -136,33 +143,27 @@ Persistence libraries are examples along a spectrum of SQL control versus integr
 
 ## Testing at the HTTP layer
 
-Exercise routes, dependencies, validation, and error handlers through `fastapi.testclient.TestClient` (or the framework's test client), not only through service functions (see [../tests.md](../tests.md)). Include attacker-style tests: act as one user on another user's record to verify the refusal hides existence, and send unknown or forbidden fields to confirm rejection leaves stored state unchanged.
+Exercise routes, dependencies, validation, and error handlers through `fastapi.testclient.TestClient` (or the framework's test client), not only through service functions (see [../tests.md](../tests.md)). Include attacker-style tests: act as one user on another user's record to verify the refusal hides existence, and send unknown or forbidden fields to confirm rejection leaves stored state unchanged. Test the production `app` and replace only the storage, so that the test fails when someone removes the access check. Open the client in a `with` block, because `lifespan` does not run without it.
 
 ```python
-from typing import Annotated
-
-from fastapi import FastAPI, Header, HTTPException
+import pytest
 from fastapi.testclient import TestClient
 
-test_app = FastAPI()
+from shop.orders import OrderRecord, app, order_store
 
 
-@test_app.get("/orders/{order_id}")
-def read_order(
-    order_id: str,
-    x_user: Annotated[str | None, Header()] = None,
-) -> dict[str, str]:
-    if x_user != "alice" or order_id != "ord-1":
-        raise HTTPException(status_code=404, detail="order not found")
-    return {"id": order_id}
+def test_other_user_cannot_tell_that_an_order_exists(monkeypatch: pytest.MonkeyPatch) -> None:
+    orders = {"ord-1": OrderRecord(owner="alice", total_cents=1500)}
+    monkeypatch.setitem(app.dependency_overrides, order_store, lambda: orders)
 
+    with TestClient(app) as client:
+        own = client.get("/orders/ord-1", headers={"X-User": "alice"})
+        foreign = client.get("/orders/ord-1", headers={"X-User": "bob"})
+        missing = client.get("/orders/ord-2", headers={"X-User": "bob"})
 
-def test_other_user_cannot_read_order() -> None:
-    client = TestClient(test_app)
-
-    response = client.get("/orders/ord-1", headers={"X-User": "bob"})
-
-    assert response.status_code == 404
+    assert own.status_code == 200
+    assert foreign.status_code == missing.status_code == 404
+    assert foreign.text == missing.text
 ```
 
 ## Comments and doc comments
@@ -171,22 +172,24 @@ In FastAPI, route docstrings populate OpenAPI operation descriptions and Pydanti
 
 ```python
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 router = APIRouter()
 
 
-class RefundRequest(BaseModel):
-    """Request payload for issuing a partial or full order refund."""
+class LoanEstimateRequest(BaseModel):
+    """Loan terms to price before an application exists."""
 
-    amount_cents: int
+    principal_cents: int = Field(gt=0)
+    months: int = Field(gt=0)
 
 
-@router.post("/orders/{order_id}/refund", status_code=202)
-def request_refund(order_id: str, body: RefundRequest) -> dict[str, str]:
-    """Queue a refund for an order owned by the authenticated caller.
+@router.post("/loan-estimates")
+def estimate_loan(body: LoanEstimateRequest) -> dict[str, int]:
+    """Estimate the monthly payment without interest.
 
-    Returns 404 when the order does not exist or belongs to another user.
+    Open to anonymous callers and stores nothing, so it is safe to repeat.
+    Answers 422 when the principal or the number of months is not positive.
     """
-    return {"order_id": order_id, "amount_cents": str(body.amount_cents)}
+    return {"monthly_cents": body.principal_cents // body.months}
 ```

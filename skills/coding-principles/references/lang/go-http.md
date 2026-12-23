@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 )
 
@@ -28,33 +29,60 @@ type Order struct {
 	Amount int64  `json:"amount"`
 }
 
-type OrderService interface {
-	Get(ctx context.Context, actor, id string) (Order, error)
-	UpdateNote(ctx context.Context, actor, id, note string) error
+// OrderStore is the project's repository. Both methods return ErrNotFound when no
+// order matches, and UpdateNote writes only while owner still has the order.
+type OrderStore interface {
+	Find(ctx context.Context, id string) (Order, error)
+	UpdateNote(ctx context.Context, id, owner, note string) error
+}
+
+// OrderService lets only the owner read or change an order.
+type OrderService struct {
+	Store OrderStore
+}
+
+func (s OrderService) Get(ctx context.Context, actor, id string) (Order, error) {
+	order, err := s.Store.Find(ctx, id)
+	if err != nil {
+		return Order{}, err
+	}
+	if actor == "" || order.Owner != actor {
+		return Order{}, ErrForbidden
+	}
+	return order, nil
+}
+
+func (s OrderService) UpdateNote(ctx context.Context, actor, id, note string) error {
+	if _, err := s.Get(ctx, actor, id); err != nil {
+		return err
+	}
+	return s.Store.UpdateNote(ctx, id, actor, note)
 }
 
 type updateNoteRequest struct {
 	Note string `json:"note"`
 }
 
+// NewMux serves the order routes. The application supplies actorOf, which returns
+// the user of the verified session or token, never a header that any client can set.
 func NewMux(svc OrderService, actorOf func(*http.Request) string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /orders/{id}", func(w http.ResponseWriter, r *http.Request) {
 		order, err := svc.Get(r.Context(), actorOf(r), r.PathValue("id"))
 		if err != nil {
-			writeError(w, err)
+			writeError(w, r, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, order)
 	})
 	mux.HandleFunc("PATCH /orders/{id}/note", func(w http.ResponseWriter, r *http.Request) {
 		var req updateNoteRequest
-		if err := decodeJSON(w, r, &req); err != nil {
+		if err := decodeJSON(w, r, &req); err != nil || req.Note == "" {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid body"})
 			return
 		}
 		if err := svc.UpdateNote(r.Context(), actorOf(r), r.PathValue("id"), req.Note); err != nil {
-			writeError(w, err)
+			writeError(w, r, err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
@@ -75,11 +103,12 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	return nil
 }
 
-func writeError(w http.ResponseWriter, err error) {
+func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, ErrNotFound), errors.Is(err, ErrForbidden):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
 	default:
+		slog.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 	}
 }
@@ -87,6 +116,7 @@ func writeError(w http.ResponseWriter, err error) {
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	data, err := json.Marshal(body)
 	if err != nil {
+		slog.Error("encode response", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -148,35 +178,48 @@ Higher-level database libraries are examples along a spectrum of SQL control ver
 
 ## Testing at the HTTP layer
 
-Test endpoints through `net/http/httptest` against the real router and middleware chain, not only by calling service functions directly (see [../backend.md](../backend.md) and [../tests.md](../tests.md)). Include attacker-style tests: act as one user against another user's record and verify the refusal hides existence, and submit unknown or forbidden fields to confirm they are rejected and leave stored state unchanged.
+Test endpoints through `net/http/httptest` against the real router and middleware chain, not only by calling service functions directly (see [../backend.md](../backend.md) and [../tests.md](../tests.md)). Include attacker-style tests: act as one user against another user's record and verify the refusal hides existence, and submit unknown or forbidden fields to confirm they are rejected and leave stored state unchanged. Build the app with its production constructor and replace only the storage, so that the test fails when someone removes the access check.
 
 ```go
 package orderhttp_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"example.com/shop/orderhttp"
 )
 
-func TestOtherUserCannotReadOrder(t *testing.T) {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /orders/{id}", func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-User") != "alice" || r.PathValue("id") != "ord-1" {
-			http.Error(w, "not found", http.StatusNotFound)
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-	})
+type memoryStore map[string]orderhttp.Order
 
-	req := httptest.NewRequest(http.MethodGet, "/orders/ord-1", http.NoBody)
-	req.Header.Set("X-User", "bob")
-	rec := httptest.NewRecorder()
+func (m memoryStore) Find(_ context.Context, id string) (orderhttp.Order, error) {
+	order, ok := m[id]
+	if !ok {
+		return orderhttp.Order{}, orderhttp.ErrNotFound
+	}
+	return order, nil
+}
 
-	mux.ServeHTTP(rec, req)
+func (memoryStore) UpdateNote(context.Context, string, string, string) error { return nil }
 
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("got %d, want %d", rec.Code, http.StatusNotFound)
+func TestOtherUserCannotTellOrderExists(t *testing.T) {
+	store := memoryStore{"ord-1": {ID: "ord-1", Owner: "alice", Amount: 1500}}
+	read := func(actor, id string) *httptest.ResponseRecorder {
+		mux := orderhttp.NewMux(orderhttp.OrderService{Store: store}, func(*http.Request) string { return actor })
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/orders/"+id, http.NoBody))
+		return rec
+	}
+
+	own, foreign, missing := read("alice", "ord-1"), read("bob", "ord-1"), read("bob", "ord-2")
+
+	if own.Code != http.StatusOK {
+		t.Fatalf("owner got %d, want %d", own.Code, http.StatusOK)
+	}
+	if foreign.Code != http.StatusNotFound || foreign.Code != missing.Code || foreign.Body.String() != missing.Body.String() {
+		t.Errorf("stranger got %d %s, a missing order gives %d %s", foreign.Code, foreign.Body, missing.Code, missing.Body)
 	}
 }
 ```

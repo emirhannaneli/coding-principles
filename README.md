@@ -90,7 +90,7 @@ Held-out set (1.0.0): eight tasks on a Kotlin and Spring sample app that were wr
 | Claude Sonnet, skill found by the agent | 104/138 (75%) | 117/138 (85%) |
 | Codex (gpt-6.3-astra), told to read the skill first | 103/138 (75%) | 109/138 (79%) |
 
-The Claude figure includes runs where the agent chose to load the skill (21 of 24) and took typically 15 turns against 9. The Codex gain is 6 items of 138, 5 of them in two of the eight tasks, which three runs and one scorer cannot tell from noise; it also read about twice the input tokens. Codex does not discover skills on its own, so the two columns are not the same experiment.
+The Claude figure includes runs where the agent chose to load the skill (21 of 24) and took typically 15 turns against 9. The Codex gain is 6 items of 138, 5 of them in two of the eight tasks, which three runs and one scorer cannot tell from noise; it also read about twice the input tokens. In that round the skill sat in `.claude/skills`, where Codex does not look, and the prompt told Codex to read it, so the two rows are not the same experiment. For Codex the installer uses `.agents/skills`, where Codex does find it.
 
 Limits of this evidence:
 
