@@ -18,6 +18,11 @@ Steps:
 
    Then list what you would change and why. Include any public API change and, for libraries, its semver impact. Do not edit yet.
 2. Wait for the user's approval. Change only what they approved.
-3. Before editing production code, run the tests covering the behavior you will change. If coverage is missing, first write a test that pins the current behavior. Confirm it passes before refactoring.
-4. Work in small steps that preserve behavior. Run the tests after each step; they must stay green before the next one.
+3. Before editing production code, run the tests that cover the code you will change. If a path you will change has no test, add one first and see it pass:
+   - **Code that moves unchanged:** two cases through a method or caller that stays, one normal result and, if it can fail, one error. They remain as the test of the call. Write the detailed cases once, at the new place, after the move. If nothing stays, write the tests first and move them with the code.
+   - **Code you rewrite:** one case per outcome and boundary, through a method that stays.
+   - **Rename:** no new test. Check first whether something uses the name as text, such as a JSON field, a database column, a configuration key or reflection. If so, the rename changes behavior: report it.
+
+   List other missing tests in the summary instead of writing them.
+4. Work in small steps that preserve behavior. Send a step's edits and its test run in one turn; the tests must stay green before the next step.
 5. Flag any public API change separately in your summary. For libraries, state its semver impact (patch, minor or major).

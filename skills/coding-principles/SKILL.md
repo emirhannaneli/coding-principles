@@ -38,14 +38,14 @@ Widen the search if a local search finds nothing or multiple modules are involve
 - Before writing code that relies on an unverified API or framework behavior, check the installed version's source or documentation. Existing project code verifies only the exact calls it shows. If verification fails, hold back only the dependent code and report what you could not verify. Never guess.
 - On failure, read the full error and check the source or docs before trying a fix.
 - When fixing a defect, search the code for the same faulty condition, computation or check, by what it does and not by name, in other classes and copies. Fix every occurrence and give each a test, or name each one you left and why.
-- Prefer dedicated file tools for reads and edits. Group independent reads in one turn.
-- Run project commands directly from the project root. Preserve exit status. After code or configuration changes, run the relevant build and tests before reporting. Validate changed configuration with the relevant tools. If blocked, say what you checked instead. Claim only what you ran.
+- Use available file tools to read, write and edit files, never shell heredocs. Group independent reads in one turn.
+- Run each build or test command alone from its build root, without pipes, redirects or `$?`; the tool reports the exit status. After code or configuration changes, run the relevant build and tests before reporting. Validate changed configuration with the relevant tools. If blocked, say what you checked instead. Claim only what you ran.
 
 ## Which reference to open
 
 Open references by path. Read short or mostly relevant files once in full. Otherwise read complete relevant sections directly, checking headings only to locate them. Always include applicable correctness and security rules and required steps.
 
-Read whole functions with necessary context. Reuse unchanged inventories, search results and content in context. Fetch missing or truncated parts. Re-read after changes, context loss or when verification requires it. Verify results invalidated by fixes.
+Read whole functions with necessary context. Fetch truncated parts. Re-read only after a change or context loss. Verify results invalidated by fixes.
 
 Scope rules and required sections are mandatory. For unlisted cases, apply the criteria behind the examples and report your choice and its signal.
 
