@@ -25,4 +25,5 @@ Steps:
 
    List other missing tests in the summary instead of writing them.
 4. Work in small steps that preserve behavior. Send a step's edits and its test run in one turn; the tests must stay green before the next step.
+   Comments move with their code. State each rule in one doc comment only. After a move that is the new one: in the doc comment that stays, even on a public method, replace the rule with a link, and keep the result, the errors and what callers must do. If callers cannot see the new place (a private helper, an internal type of a library), state the rule in the old one only. Delete commented-out code instead of moving it, and say so in the summary.
 5. Flag any public API change separately in your summary. For libraries, state its semver impact (patch, minor or major).
