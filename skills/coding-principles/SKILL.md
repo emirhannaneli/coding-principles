@@ -1,6 +1,6 @@
 ---
 name: coding-principles
-description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java, Go, Rust, Python, TypeScript, Spring Boot and the common Go, Rust, Python and TypeScript web frameworks have dedicated references; any other language, framework or technology follows the same rules.
+description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java, Go, Rust, Python, TypeScript, C, C++, Spring Boot and the common Go, Rust, Python and TypeScript web frameworks have dedicated references; any other language, framework or technology follows the same rules.
 metadata:
   version: "1.0.1" # x-release-please-version
 ---
@@ -43,7 +43,7 @@ Widen the search if a local search finds nothing or multiple modules are involve
 
 ## Which reference to open
 
-Open references by path. Read short or mostly relevant files once in full. Otherwise read complete relevant sections directly, checking headings only to locate them. Always include applicable correctness and security rules and required steps.
+Open references by path. Read short or mostly relevant files once in full. Otherwise read complete relevant sections, checking headings only to locate them. Always include applicable correctness and security rules and required steps.
 
 Read whole functions with necessary context. Fetch truncated parts. Re-read only after a change or context loss. Verify results invalidated by fixes.
 
@@ -62,12 +62,13 @@ Scope rules and required sections are mandatory. For unlisted cases, apply the c
 | Java | [references/lang/java.md](references/lang/java.md) |
 | Spring Boot | [references/lang/spring-boot.md](references/lang/spring-boot.md) |
 | Go | [references/lang/go.md](references/lang/go.md) |
-| Go HTTP services, including chi, gin, echo and fiber | [references/lang/go-http.md](references/lang/go-http.md) |
+| Go HTTP services, including chi, gin, echo, fiber | [references/lang/go-http.md](references/lang/go-http.md) |
 | Rust | [references/lang/rust.md](references/lang/rust.md) |
-| Rust web services, including axum, actix-web and rocket | [references/lang/rust-web.md](references/lang/rust-web.md) |
+| Rust web services, including axum, actix-web, rocket | [references/lang/rust-web.md](references/lang/rust-web.md) |
 | Python | [references/lang/python.md](references/lang/python.md) |
-| Python web services, including FastAPI, Django and Flask | [references/lang/python-web.md](references/lang/python-web.md) |
+| Python web services, including FastAPI, Django, Flask | [references/lang/python-web.md](references/lang/python-web.md) |
 | TypeScript | [references/lang/typescript.md](references/lang/typescript.md) |
-| TypeScript web services, including Express, Fastify, NestJS, Hono and Next.js | [references/lang/typescript-web.md](references/lang/typescript-web.md) |
+| TypeScript web services, including Express, Fastify, NestJS, Hono, Next.js | [references/lang/typescript-web.md](references/lang/typescript-web.md) |
+| C/C++ | [references/lang/c-cpp.md](references/lang/c-cpp.md) |
 
 For other languages and frameworks, follow the same rules and project conventions. Prefer native constructs over hand-built patterns and verify them in the documentation.

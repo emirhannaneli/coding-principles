@@ -83,17 +83,27 @@ expect "plain references and links report each missing target once" \
 fresh
 # shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
 printf '\n```kotlin\nval x = 1\n```\n' >> "$skill/references/readability.md"
-expect "kotlin fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go, rust, python or typescript fence outside references/lang/" --complete
+expect "kotlin fence outside lang fails" "FAIL: ./references/readability.md has a language-specific fence outside references/lang/" --complete
 
 fresh
 # shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
 printf '\n```rust\nlet x = 1;\n```\n' >> "$skill/references/readability.md"
-expect "rust fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go, rust, python or typescript fence outside references/lang/" --complete
+expect "rust fence outside lang fails" "FAIL: ./references/readability.md has a language-specific fence outside references/lang/" --complete
 
 fresh
 # shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
 printf '\n```typescript\nconst x = 1;\n```\n' >> "$skill/references/readability.md"
-expect "typescript fence outside lang fails" "FAIL: ./references/readability.md has a kotlin, java, go, rust, python or typescript fence outside references/lang/" --complete
+expect "typescript fence outside lang fails" "FAIL: ./references/readability.md has a language-specific fence outside references/lang/" --complete
+
+fresh
+# shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
+printf '\n```c++\nint x = 1;\n```\n' >> "$skill/references/readability.md"
+expect "c++ fence outside lang fails" "FAIL: ./references/readability.md has a language-specific fence outside references/lang/" --complete
+
+fresh
+# shellcheck disable=SC2016  # literal Markdown fence, no expansion wanted
+printf '\n```csharp\nvar x = 1;\n```\n' >> "$skill/references/readability.md"
+expect "csharp fence outside lang passes" "" --complete
 
 fresh
 rm "$skill/references/lang/typescript-web.md"
