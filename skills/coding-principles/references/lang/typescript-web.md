@@ -4,7 +4,7 @@ Verified against TypeScript 5, Node 22+, Express 5, Zod 3/4, Fastify 5, Hono 4, 
 
 ## Express 5 routing, middleware, validation, and errors
 
-Use one `express.Router()` per feature and cap JSON payloads with `express.json({ limit: "1mb" })`. Resolve caller identity in middleware onto `res.locals` so route handlers stay thin adapters. Validate request inputs with a strict schema (such as `zod` `.strict()`) so unknown or privileged fields fail at the boundary. Express 5 forwards rejected promises from `async` handlers to the four-argument error middleware `(err, _req, res, _next)`, where domain errors map to HTTP statuses without leaking internals or revealing whether a forbidden record exists.
+Use one `express.Router()` per feature and cap JSON payloads with `express.json({ limit: "1mb" })`. Resolve caller identity in middleware onto `res.locals` so route handlers stay thin adapters. Validate request inputs with a strict schema (such as `zod` `.strict()`) so unknown or privileged fields fail at the boundary. Express 5 forwards rejected promises from `async` handlers to the four-argument error middleware `(err, req, res, _next)`, where domain errors map to HTTP statuses without leaking internals or revealing whether a forbidden record exists.
 
 Never log raw request bodies, cookies, or bearer tokens; log method, route, status, latency, and a request identifier only (see [../backend.md](../backend.md)). On `SIGINT` or `SIGTERM`, call `server.close(...)` with a bounded shutdown deadline so in-flight requests drain cleanly.
 
@@ -17,16 +17,33 @@ import express, {
 } from "express";
 import { z } from "zod";
 
-class OrderNotFoundError extends Error {}
-class OrderForbiddenError extends Error {}
+export class OrderNotFoundError extends Error {}
+export class OrderForbiddenError extends Error {}
 
 const UpdateNoteSchema = z.object({ note: z.string().min(1) }).strict();
 
-interface OrderService {
-  get(actor: string, id: string): Promise<{ id: string; totalCents: number }>;
-  updateNote(actor: string, id: string, note: string): Promise<void>;
+interface Order {
+  id: string;
+  owner: string;
+  totalCents: number;
 }
 
+// The project's repository. `updateNote` writes only while `owner` still has the
+// order and throws OrderNotFoundError otherwise.
+interface OrderStore {
+  find(id: string): Promise<Order | undefined>;
+  updateNote(id: string, owner: string, note: string): Promise<void>;
+}
+
+async function ownedOrder(store: OrderStore, actor: string, id: string): Promise<Order> {
+  const order = await store.find(id);
+  if (!order) throw new OrderNotFoundError();
+  if (order.owner !== actor) throw new OrderForbiddenError();
+  return order;
+}
+
+// Placeholder: take the user from the project's verified session or token.
+// Any client can send this header.
 function requireActor(req: Request, res: Response, next: NextFunction): void {
   const actor = req.header("x-user");
   if (!actor) {
@@ -37,17 +54,20 @@ function requireActor(req: Request, res: Response, next: NextFunction): void {
   next();
 }
 
-export function createApp(service: OrderService): express.Express {
+export function createApp(store: OrderStore): express.Express {
   const app = express();
   app.use(express.json({ limit: "1mb" }));
+  // Only express.json() can fail before this point, so the error is the client's.
+  app.use((_err: unknown, _req: Request, res: Response, _next: NextFunction): void => {
+    res.status(400).json({ error: "invalid body" });
+  });
 
   const orders = Router();
   orders.use(requireActor);
 
   orders.get("/:id", async (req, res) => {
-    const actor = String(res.locals.actor);
-    const order = await service.get(actor, req.params.id);
-    res.json(order);
+    const { id, totalCents } = await ownedOrder(store, String(res.locals.actor), req.params.id);
+    res.json({ id, totalCents });
   });
 
   orders.patch("/:id/note", async (req, res) => {
@@ -57,17 +77,20 @@ export function createApp(service: OrderService): express.Express {
       return;
     }
     const actor = String(res.locals.actor);
-    await service.updateNote(actor, req.params.id, parsed.data.note);
+    await ownedOrder(store, actor, req.params.id);
+    await store.updateNote(req.params.id, actor, parsed.data.note);
     res.status(204).end();
   });
 
   app.use("/orders", orders);
 
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction): void => {
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction): void => {
     if (err instanceof OrderNotFoundError || err instanceof OrderForbiddenError) {
       res.status(404).json({ error: "order not found" });
       return;
     }
+    // Only the stack: the error object of an HTTP client can carry tokens and bodies.
+    console.error("request failed", req.path, err instanceof Error ? err.stack : String(err));
     res.status(500).json({ error: "internal error" });
   });
 
@@ -124,34 +147,37 @@ Persistence libraries are examples along a spectrum of SQL control versus ORM ab
 
 ## Testing at the HTTP layer
 
-Test endpoints through the real HTTP server by listening on port `0` on `127.0.0.1` and issuing requests with Node's built-in `fetch` (or `supertest`; other HTTP test clients follow the same rule), always closing the server in `finally` (see [../tests.md](../tests.md)). Include attacker-style tests: act as one user against another user's record to verify the refusal hides existence, and submit unknown or forbidden fields to confirm rejection leaves stored state unchanged.
+Test endpoints through the real HTTP server by listening on port `0` on `127.0.0.1` and issuing requests with Node's built-in `fetch` (or `supertest`; other HTTP test clients follow the same rule), always closing the server in `finally` (see [../tests.md](../tests.md)). Include attacker-style tests: act as one user against another user's record to verify the refusal hides existence, and submit unknown or forbidden fields to confirm rejection leaves stored state unchanged. Build the app with its production constructor and replace only the storage, so that the test fails when someone removes the access check.
 
 ```ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import express from "express";
+import { createApp } from "./app.ts";
 
-test("other user cannot read order", async () => {
-  const app = express();
-  app.get("/orders/:id", (req, res) => {
-    if (req.header("x-user") !== "alice" || req.params.id !== "ord-1") {
-      res.status(404).json({ error: "order not found" });
-      return;
-    }
-    res.json({ id: req.params.id });
-  });
-
-  const server = app.listen(0, "127.0.0.1");
+test("other user cannot tell that an order exists", async () => {
+  const orders = new Map([["ord-1", { id: "ord-1", owner: "alice", totalCents: 1500 }]]);
+  const store = { find: async (id: string) => orders.get(id), updateNote: async () => {} };
+  const server = createApp(store).listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   try {
     const address = server.address();
     if (!address || typeof address === "string") {
       throw new Error("expected TCP address");
     }
-    const res = await fetch(`http://127.0.0.1:${address.port}/orders/ord-1`, {
-      headers: { "x-user": "bob" },
-    });
-    assert.equal(res.status, 404);
+    const read = async (actor: string, id: string) => {
+      const res = await fetch(`http://127.0.0.1:${address.port}/orders/${id}`, {
+        headers: { "x-user": actor },
+      });
+      return { status: res.status, body: await res.text() };
+    };
+
+    const own = await read("alice", "ord-1");
+    const foreign = await read("bob", "ord-1");
+    const missing = await read("bob", "ord-2");
+
+    assert.equal(own.status, 200);
+    assert.equal(foreign.status, 404);
+    assert.deepEqual(foreign, missing);
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close((err) => (err ? reject(err) : resolve())),
@@ -168,22 +194,22 @@ Document exported routers, middleware factories, and request helpers with TSDoc 
 import type { NextFunction, Request, Response } from "express";
 
 /**
- * Requires an authenticated actor header before feature routes execute.
+ * Requires an `Idempotency-Key` header before write routes execute.
  *
- * Responds with 401 when the header is missing; stores the actor identity on
- * `res.locals.actor` for downstream route handlers.
+ * Responds with 400 when the header is missing; stores the key on
+ * `res.locals.idempotencyKey` for downstream route handlers.
  */
-export function requireActorHeader(
+export function requireIdempotencyKey(
   req: Request,
   res: Response,
   next: NextFunction,
 ): void {
-  const actor = req.header("x-user");
-  if (!actor) {
-    res.status(401).json({ error: "missing actor" });
+  const key = req.header("idempotency-key");
+  if (!key) {
+    res.status(400).json({ error: "missing Idempotency-Key header" });
     return;
   }
-  res.locals.actor = actor;
+  res.locals.idempotencyKey = key;
   next();
 }
 ```
