@@ -2,7 +2,7 @@
 name: coding-principles
 description: Use when writing or changing code in any language, whenever the change alters what the code does or who may do it (a feature, endpoint, bug or build fix, access or permission rule, refactor), reviewing code, or answering a design question (interface or abstract class, which pattern, how to structure or split a class, architecture decision). Kotlin, Java, Go, Rust, Python, TypeScript, C, C++, Spring Boot and the common Go, Rust, Python and TypeScript web frameworks have dedicated references; any other language, framework or technology follows the same rules.
 metadata:
-  version: "1.1.0" # x-release-please-version
+  version: "1.1.1" # x-release-please-version
 ---
 
 # Coding principles
