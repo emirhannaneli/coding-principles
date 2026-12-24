@@ -11,7 +11,7 @@ Check the installed version in the build file or lockfile. If you need the resol
 3. The official documentation for the installed version.
 4. Release notes and migration guides, when behavior changed between versions.
 
-Stop at the first step that answers the exact question. For large searches, select relevant files and matches before expanding the surrounding context. Preserve the original command’s exit status when filtering output. For example, show only the relevant signatures from `javap`, including overloads.
+Stop at the first step that answers the exact question. For large searches, select relevant files and matches before expanding the surrounding context. For example, show only the relevant signatures from `javap`, including overloads.
 
 ## When something does not work
 
