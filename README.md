@@ -131,7 +131,7 @@ skills/coding-principles/
     │   ├── strategy.md                       # Replace a type check repeated across callers
     │   └── template-method.md                # Share a fixed step sequence where one step varies
     └── lang/
-        ├── kotlin.md                         # Kotlin 2.4 constructs, when to use and when not
+        ├── kotlin.md                         # Kotlin forms for four patterns, and KDoc
         ├── java.md                           # Java SE 25 records, sealed types and functional interfaces
         ├── spring-boot.md                    # Spring Boot 4.1 wiring, properties, errors and specifications
         ├── go.md                             # Go errors, interfaces, context, goroutines and tests

@@ -29,7 +29,7 @@ Infer the scope from the task. Never ask the user to pick a mode. Check risk bef
 Widen the search if a local search finds nothing or multiple modules are involved. Reassess scope as you learn.
 
 - For reviews and design advice at any scope, create or edit no files, including the map. Report missing tests.
-- For a refactor or scan, start with [references/refactor.md](references/refactor.md). On the report branch, change no files before approval.
+- For a refactor or scan, start with [references/refactor.md](references/refactor.md). To move or rewrite code, see a covering test pass before touching production files. On the report branch, change no files before approval.
 - For an explicit map request, follow [references/map.md](references/map.md) and stop. For Standard and Deep work, consult relevant parts of `docs/architecture/MAP.md` if present, and check each map entry you rely on against the code you read; if they disagree, trust the code and report the mismatch. Keep it current when you change the structure, then regenerate the diagram page (see map.md). Build a missing map only for Deep structural changes to an existing codebase.
 
 ### In every scope
