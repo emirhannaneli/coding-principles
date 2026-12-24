@@ -72,7 +72,7 @@ export function parseOrderInput(raw: unknown): ParseResult<OrderInput> {
 
 Always `await`, return, or attach rejection handling to every promise; never leave floating promises running unobserved. Use `Promise.all` (or `Promise.allSettled`) for independent concurrent work rather than sequential `await` inside a loop. Throw `Error` subclasses with `{ cause: err }` for unexpected failures so root causes survive translation, and return Result-style discriminated unions where failure is an expected outcome callers must branch on.
 
-Pick one convention for `null` versus `undefined` at each boundary: use `undefined` for optional parameters and omitted fields, and reserve `null` for explicit empty values in JSON or SQL. Prefer ES modules (`"type": "module"`), use `import type` for type-only imports, include explicit extensions where Node ESM requires them, and keep module dependencies acyclic.
+Pick one convention for `null` versus `undefined` at each boundary: use `undefined` for optional parameters and omitted fields, and reserve `null` for explicit empty values in JSON or SQL. Prefer ES modules (`"type": "module"`), use `import type` for type-only imports, include explicit extensions where Node ESM requires them, and keep module dependencies acyclic. Give `Intl.DateTimeFormat` and `toLocaleString` either `dateStyle` and `timeStyle` or single fields such as `hour` and `timeZoneName`: mixing them throws a `TypeError` that the compiler does not report.
 
 ## Checks and tests
 
