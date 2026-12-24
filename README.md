@@ -2,6 +2,104 @@
 
 An agent skill for Claude Code, Codex, Antigravity and other agents that steers generated code in any language toward being readable, minimal, flexible and modular. It works against both spaghetti (features stuffed into existing files, duplicated code) and patterns added for their own sake: the agent is told to apply a design pattern only when a concrete signal is present in the code, and to write plain code otherwise. Kotlin, Java, Go, Rust, Python, TypeScript, Spring Boot and the common web frameworks of those languages have dedicated references, and so do C and C++. Every table and list in the skill is a set of examples, not a limit: for a pattern, language, framework or technology it does not name, the agent is told to derive the choice by the same criteria (concrete signal, when not to use it, cost, whether the project or framework already provides it) and to verify it in documentation.
 
+Quick install: `npx skills add emirhannaneli/coding-principles` ([more options](#install)).
+
+## How it works
+
+The skill is a set of written instructions, and nothing enforces them. The agent reads one short core file and then only the guides that the task needs.
+
+```mermaid
+flowchart TD
+    A["Your request"] --> B{"How risky is the change?"}
+    B -->|"Light: low-risk fix in one file"| C["Read the code and its tests"]
+    B -->|"Standard: work in an existing structure"| D["Also search the module, its callers and helpers"]
+    B -->|"Deep: access rules, data, several modules"| E["Also trace dependencies and test failure paths"]
+    C --> F["Open only the guides the task needs"]
+    D --> F
+    E --> F
+    F --> G["Reuse what exists, check unknown APIs in the installed version"]
+    G --> H["Write plain code, add a pattern only on a concrete signal"]
+    H --> I["Run the build and tests, then report"]
+```
+
+Some requests and what the skill tells the agent to do with them:
+
+| You ask | The agent is told to |
+|---|---|
+| "Add a CSV export" | Write plain code with one concrete type. There is one format, so there is no interface. |
+| "Now add JSON as well" | Put both formats behind one small interface, because a second implementation is a concrete signal. |
+| "Let support staff cancel orders" | Treat it as high risk (Deep) although it may be one line: trace what depends on it and test that everyone else is refused. |
+| "Email the customer after an order" | In a project without a mail library, change no code yet: propose one with alternatives and costs, ask what the code cannot answer, and wait. |
+| "Clean up the order package" | Report the findings with file paths and wait for approval. |
+| "Move the discount rules into `DiscountCalculator`" | Do it directly: see a covering test pass first, move in small steps, describe each rule in one place. |
+| "Fix this rounding bug" | Search for the same mistake elsewhere, fix every copy with a test, or name the ones it left and why. |
+
+## What changes with the skill
+
+The same task was given to the same model without and with the skill. The samples are small. Details, limits and the cases without a gain are under [Evidence](#evidence).
+
+| Skill against no skill | Without | With |
+|---|---|---|
+| Checklist items met on 8 held-out tasks, Claude Sonnet, 24 runs each, scored blind | 75% | **85%** |
+| The same tasks with Codex | 75% | 79%, within noise |
+| Checklist items met on 9 backend tasks (transactions, concurrency, access, logging), one run each, 0.3.0 | 23 of 41 | **31 of 41** |
+| Installed version checked before an unfamiliar API was used | 0 of 2 runs | **3 of 3 runs** |
+| Tests run before a small change was reported as done | 0 of 2 runs | **2 of 2 runs** |
+| Architecture map page (`MAP.html`) updated after a new module | 0 of 3 runs | **3 of 3 runs** |
+| Checks passed on small Go, Rust, Python and TypeScript tasks | 66 of 80 | 67 of 80, no gain |
+| The price: median turns per held-out task, Claude Sonnet | **9** | 15 |
+
+Single rules and files were also compared on their own. Both columns use the skill and differ in what the row names:
+
+| One rule or file | Before, or without it | With it |
+|---|---|---|
+| Refactor, 1.0.1 against 1.1.0: a covering test passes before production code changes | 6 of 12 sessions | **23 of 24 sessions** |
+| Refactor: a moved rule is described in one place | 4 of 109 sessions | **21 of 21 sessions** |
+| Refactor: commented-out code is not carried along | 0 of 8 answers | **20 of 20 answers** |
+| C and C++: the comment says who releases a result or how long it stays valid, Claude Haiku | 7 of 21 answers | **28 of 28 answers** |
+| C++: the tests run under both sanitizer builds | 0 of 7 sessions | **14 of 17 sessions** |
+
+### An example from the runs
+
+The task was to move the discount calculation out of `OrderService` into a class of its own. Both versions work. Without the rule, the same numbers stand in two comments, and the next change to a discount has to find both:
+
+```kotlin
+// OrderService.kt
+/**
+ * Applies a discount code to an unpaid order. SAVE10 takes 10% off (at most 50.00),
+ * HALF takes 50% off orders of 20.00 or more. A code can be applied once per order.
+ */
+fun applyDiscount(orderId: Long, code: String): Order {
+
+// DiscountCalculator.kt
+/**
+ * Validates discount codes and computes the discounted amount. SAVE10 takes 10% off (at most 50.00),
+ * HALF takes 50% off amounts of 20.00 or more. Codes are case-insensitive and ignore surrounding whitespace.
+ */
+object DiscountCalculator {
+```
+
+With the rule, the numbers stand in one place, and the method that stays links there and says what its callers need:
+
+```kotlin
+// OrderService.kt
+/**
+ * Applies a discount code to an unpaid order; the codes are described in [DiscountCalculator].
+ * A code can be applied once per order.
+ *
+ * @throws OrderNotFoundException when no order has [orderId].
+ * @throws DiscountNotAllowedException when the order is paid, already discounted, or the code is refused.
+ */
+fun applyDiscount(orderId: Long, code: String): Order {
+
+// DiscountCalculator.kt
+/**
+ * Prices discount codes. SAVE10 takes 10% off (at most 50.00), HALF takes 50% off amounts of 20.00 or more.
+ * Codes are matched ignoring case and surrounding whitespace.
+ */
+object DiscountCalculator {
+```
+
 ## What it does
 
 These are the instructions the skill gives the agent. No hook or check enforces them.
@@ -83,6 +181,8 @@ Go, Rust, Python and TypeScript: four small scenarios per pair of languages (an 
 
 C and C++: 28 known traps (for example a buffer lost when `realloc` fails, an exception that leaves a thread, a view into a string that was moved), each asked as a single question without tools and checked by a script. Without a language file, neither Sonnet 5.5 (3 answers per trap) nor Haiku 5.5 (3 to 6) fell for any single trap more than once, except that Haiku left out the sanitizers in 3 of 6 answers. What was missing was who releases a result and how long it stays valid: on seven questions about that, Haiku said it in 7 of 21 answers without `c-cpp.md` and in 28 of 28 with it, Sonnet in 8 of 12 without it (four of the questions) and in 7 of 7 with it. In coding sessions on a small threaded C++ library, the tests ran under both sanitizer builds (address with undefined behavior, and thread) in 14 of 17 with the file (sixteen Haiku, one Sonnet) and in 0 of 7 without it (six Haiku, one Sonnet). The sessions that missed a build were all Haiku. The code passed a hidden test in all 24 sessions, so no gain in correctness was measured.
 
+Test before the move, on one Kotlin task with Sonnet 5.5: with the text of 1.0.1 a test that covers the moved code passed before the first production edit in 6 of 12 sessions, with the text of 1.1.0 in 23 of 24. The one exception had only added the new class, which nothing used yet. The cost did not change measurably: 0.17 USD per session with the old and with the rewritten refactor steps (12 sessions each).
+
 Comments in a refactor, on one Kotlin task: a discount calculation moves to a new class, and its rules are described in the doc comment of the old method. Without a rule for this, the discount rules stood in two doc comments afterwards in 105 of 109 sessions (105 Sonnet 5.5, 4 Haiku 5.5). With the paragraph that `refactor.md` has now they stood in one in all 21 sessions (9 Sonnet, 12 Haiku; 12 of the 21 with the final wording), and the method that stays links to them. Asked in single questions to move code with commented-out lines next to it, both models moved those lines along in 8 of 8 answers without the paragraph and in none of 20 with it. A Sonnet session cost 0.18 USD without the paragraph (3 sessions on the same afternoon) and 0.19 USD with it (9 sessions), a difference within the spread between sessions, although the agent wrote 11% more output.
 
 Map diagram page: in a scenario where the repository already had a generated page and the task added a module, the agent regenerated the page in 3 of 3 runs with the skill (each page matched the map under `--check`) and in 0 of 3 runs without it, where the page was left out of date. The scenario was written together with the generator, and the scorer could see from the diff which arm a run belonged to, so treat the margin as an indication of the rule working, not as an independent measurement.
@@ -94,7 +194,7 @@ Held-out set (1.0.0): eight tasks on a Kotlin and Spring sample app that were wr
 | Claude Sonnet, skill found by the agent | 104/138 (75%) | 117/138 (85%) |
 | Codex (gpt-6.3-astra), told to read the skill first | 103/138 (75%) | 109/138 (79%) |
 
-The Claude figure includes runs where the agent chose to load the skill (21 of 24) and took typically 15 turns against 9. The Codex gain is 6 items of 138, 5 of them in two of the eight tasks, which three runs and one scorer cannot tell from noise; it also read about twice the input tokens. In that round the skill sat in `.claude/skills`, where Codex does not look, and the prompt told Codex to read it, so the two rows are not the same experiment. For Codex the installer uses `.agents/skills`, where Codex does find it.
+The Claude figure includes runs where the agent chose to load the skill (21 of 24) and took a median of 15 turns against 9. The Codex gain is 6 items of 138, 5 of them in two of the eight tasks, which three runs and one scorer cannot tell from noise; it also read about twice the input tokens. In that round the skill sat in `.claude/skills`, where Codex does not look, and the prompt told Codex to read it, so the two rows are not the same experiment. For Codex the installer uses `.agents/skills`, where Codex does find it.
 
 Limits of this evidence:
 
