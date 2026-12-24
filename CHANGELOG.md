@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/emirhannaneli/coding-principles/compare/v1.1.0...v1.1.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* state a moved rule in one doc comment only ([2cb891b](https://github.com/emirhannaneli/coding-principles/commit/2cb891b767253210b9de14d8a24d2802b25ae204))
+* state a moved rule in one doc comment only ([00619e6](https://github.com/emirhannaneli/coding-principles/commit/00619e6aef8faa4d126d4a3cd226de652ff2f12d))
+
 ## [1.1.0](https://github.com/emirhannaneli/coding-principles/compare/v1.0.1...v1.1.0) (2026-12-24)
 
 
