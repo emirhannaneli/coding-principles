@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.1.0](https://github.com/emirhannaneli/coding-principles/compare/v1.0.1...v1.1.0) (2026-12-24)
+
+
+### Features
+
+* add a short C and C++ reference ([67498f7](https://github.com/emirhannaneli/coding-principles/commit/67498f74746e4f40b8945d35e9ea31d9dc39d8f3))
+* add a short C and C++ reference ([99092a7](https://github.com/emirhannaneli/coding-principles/commit/99092a7c17149cfd301728247648037ca1d0d404))
+
+
+### Bug Fixes
+
+* correct the web reference examples and the Codex note ([4d0877e](https://github.com/emirhannaneli/coding-principles/commit/4d0877ef3864565a9187a6c8b72c61291ee0e381))
+* correct the web reference examples and the Codex note ([38b8f68](https://github.com/emirhannaneli/coding-principles/commit/38b8f685cb8c8241965531bad28eadf1be049252))
+* shorten kotlin.md and state the refactor test rule in SKILL.md ([624c40f](https://github.com/emirhannaneli/coding-principles/commit/624c40fc31de991f898a961c437198b623961361))
+* test code before a refactor moves it and avoid refused commands ([f933de6](https://github.com/emirhannaneli/coding-principles/commit/f933de6c12105368430a4db91aefc351ee0fdf7f))
+* test code before a refactor moves it and avoid refused commands ([f7cb163](https://github.com/emirhannaneli/coding-principles/commit/f7cb1636992159725c6d1d22a03c41bbde53de0c))
+* warn about mixed Intl date options in typescript.md ([f469f3a](https://github.com/emirhannaneli/coding-principles/commit/f469f3ab997b598fe96ff1052be781b3216558d0))
+
 ## [1.0.1](https://github.com/emirhannaneli/coding-principles/compare/v1.0.0...v1.0.1) (2026-12-21)
 
 
